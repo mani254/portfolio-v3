@@ -18,26 +18,13 @@ import "react-phone-number-input/style.css";
 import { toast } from "sonner";
 import * as z from "zod";
 
-const SERVICES = [
-  "Single Page Website",
-  "Ui/Ux design",
-  "Poster Desgin",
-  "Multiple Page Website",
-  "Fontend-Application",
-  "Backend-Application",
-  "E-Commerce Website",
-  "Other",
-  "N/A"
-];
-
-const BUDGETS = [
-  "5-15k",
-  "15-30k",
-  "30-40k",
-  "40-70k",
-  "70-90k",
-  "+100k",
-  "N/A"
+const TOPICS = [
+  "Full-Time Engineering Role",
+  "Hiring / Interview Process",
+  "Engineering Team Inquiry",
+  "Technical Collaboration",
+  "System Architecture",
+  "General Hello",
 ];
 
 const formSchema = z.object({
@@ -47,12 +34,10 @@ const formSchema = z.object({
   email: z.string().email({
     message: "Please enter a valid email address.",
   }),
+  company: z.string().optional(),
   phoneNo: z.string().optional(),
-  service: z.string().min(1, {
-    message: "Please select a service.",
-  }),
-  budget: z.string().min(1, {
-    message: "Please select a budget.",
+  topic: z.string().min(1, {
+    message: "Please select a topic.",
   }),
   description: z.string().min(10, {
     message: "Message must be at least 10 characters.",
@@ -69,9 +54,9 @@ export function ContactForm() {
     defaultValues: {
       name: "",
       email: "",
+      company: "",
       phoneNo: "",
-      service: "",
-      budget: "",
+      topic: "",
       description: "",
     },
   });
@@ -86,7 +71,8 @@ export function ContactForm() {
         },
         body: JSON.stringify({
           ...values,
-          message: values.description
+          service: values.topic,
+          message: values.description,
         }),
       });
 
@@ -107,52 +93,30 @@ export function ContactForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 text-left">
-        {/* Services Section */}
+        {/* Topic Section */}
         <div className="space-y-4">
-          <h3 className="text-xl font-semibold text-foreground/80 tracking-tight">What Service You are looking for?</h3>
-          <FormField<ContactFormValues, "service">
+          <h3 className="text-lg sm:text-xl font-semibold text-foreground/90 tracking-tight">
+            What&apos;s this regarding?
+          </h3>
+          <FormField<ContactFormValues, "topic">
             control={form.control}
-            name="service"
+            name="topic"
             render={({ field }) => (
               <FormItem className="space-y-0">
                 <FormControl>
-                  <div className="flex flex-wrap gap-4 mt-2">
-                    {SERVICES.map((s) => (
+                  <div className="flex flex-wrap gap-3 mt-2">
+                    {TOPICS.map((t) => (
                       <button
-                        key={s}
+                        key={t}
                         type="button"
-                        onClick={() => field.onChange(s)}
-                        className={`flex-list-button opacity-90 hover:text-background ${s === field.value ? "bg-foreground text-background" : ""}`}
+                        onClick={() => field.onChange(t)}
+                        className={`flex-list-button opacity-90 hover:text-background ${
+                          t === field.value
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "border-border/80 text-foreground"
+                        }`}
                       >
-                        <span className="text-xs sm:text-sm font-medium">{s}</span>
-                      </button>
-                    ))}
-                  </div>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        {/* Budget Section */}
-        <div className="space-y-4">
-          <h3 className="text-xl font-semibold text-foreground/80 tracking-tight">Your Budget (INR)</h3>
-          <FormField<ContactFormValues, "budget">
-            control={form.control}
-            name="budget"
-            render={({ field }) => (
-              <FormItem className="space-y-0">
-                <FormControl>
-                  <div className="flex flex-wrap gap-4 mt-2">
-                    {BUDGETS.map((b) => (
-                      <button
-                        key={b}
-                        type="button"
-                        onClick={() => field.onChange(b)}
-                        className={`flex-list-button opacity-90 hover:text-background ${b === field.value ? "bg-foreground text-background" : ""}`}
-                      >
-                        <span className="text-xs sm:text-sm font-medium">{b}</span>
+                        <span className="text-xs sm:text-sm font-medium">{t}</span>
                       </button>
                     ))}
                   </div>
@@ -178,7 +142,7 @@ export function ContactForm() {
                           initial={{ opacity: 0, y: 10, x: 0 }}
                           animate={{ opacity: 1, y: -20, x: 0 }}
                           exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-0 top-4 text-[10px] uppercase tracking-widest font-bold text-foreground/40"
+                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
                         >
                           Your Name
                         </motion.span>
@@ -186,10 +150,10 @@ export function ContactForm() {
                     </AnimatePresence>
                     <input
                       placeholder={field.value ? "" : "Your Name"}
-                      className="w-full bg-transparent border-b border-border/40 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-foreground/60"
+                      className="w-full bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary"
                       {...field}
                     />
-                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-foreground/60 transition-all duration-500 group-focus-within:w-full" />
+                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
                   </div>
                 </FormControl>
                 <FormMessage />
@@ -210,7 +174,7 @@ export function ContactForm() {
                           initial={{ opacity: 0, y: 10, x: 0 }}
                           animate={{ opacity: 1, y: -20, x: 0 }}
                           exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-0 top-4 text-[10px] uppercase tracking-widest font-bold text-foreground/40"
+                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
                         >
                           Your Email
                         </motion.span>
@@ -219,10 +183,42 @@ export function ContactForm() {
                     <input
                       placeholder={field.value ? "" : "Your Email"}
                       type="email"
-                      className="w-full bg-transparent border-b border-border/40 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-foreground/60"
+                      className="w-full bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary"
                       {...field}
                     />
-                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-foreground/60 transition-all duration-500 group-focus-within:w-full" />
+                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField<ContactFormValues, "company">
+            control={form.control}
+            name="company"
+            render={({ field }) => (
+              <FormItem className="space-y-1">
+                <FormControl>
+                  <div className="relative group pt-4">
+                    <AnimatePresence>
+                      {field.value && (
+                        <motion.span
+                          initial={{ opacity: 0, y: 10, x: 0 }}
+                          animate={{ opacity: 1, y: -20, x: 0 }}
+                          exit={{ opacity: 0, y: 10 }}
+                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                        >
+                          Company / Team (Optional)
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    <input
+                      placeholder={field.value ? "" : "Company / Team (Optional)"}
+                      className="w-full bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary"
+                      {...field}
+                    />
+                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
                   </div>
                 </FormControl>
                 <FormMessage />
@@ -236,27 +232,27 @@ export function ContactForm() {
             render={({ field }) => (
               <FormItem className="space-y-1">
                 <FormControl>
-                  <div className="relative group border-b border-border/40 py-1 pt-4 focus-within:border-foreground/60 transition-all duration-300">
+                  <div className="relative group border-b border-border/60 py-1 pt-4 focus-within:border-primary transition-all duration-300">
                     <AnimatePresence>
                       {field.value && (
                         <motion.span
                           initial={{ opacity: 0, y: 10, x: 0 }}
                           animate={{ opacity: 1, y: -20, x: 0 }}
                           exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-0 top-4 text-[10px] uppercase tracking-widest font-bold text-foreground/40"
+                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
                         >
-                          Your Phone Number
+                          Phone Number (Optional)
                         </motion.span>
                       )}
                     </AnimatePresence>
                     <PhoneInput
-                      placeholder={field.value ? "" : "Your Phone Number"}
+                      placeholder={field.value ? "" : "Phone Number (Optional)"}
                       value={field.value as Value}
                       onChange={field.onChange}
                       defaultCountry="IN"
                       className="phone-input-custom outline-none focus:outline-none focus:ring-none"
                     />
-                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-foreground/60 transition-all duration-500 group-focus-within:w-full" />
+                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
                   </div>
                 </FormControl>
                 <FormMessage />
@@ -278,18 +274,18 @@ export function ContactForm() {
                             initial={{ opacity: 0, y: 10, x: 0 }}
                             animate={{ opacity: 1, y: -20, x: 0 }}
                             exit={{ opacity: 0, y: 10 }}
-                            className="absolute left-0 top-4 text-[10px] uppercase tracking-widest font-bold text-foreground/40"
+                            className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
                           >
                             Message
                           </motion.span>
                         )}
                       </AnimatePresence>
                       <textarea
-                        placeholder={field.value ? "" : "Message"}
-                        className="w-full min-h-[120px] bg-transparent border-b border-border/40 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-foreground/60 resize-none"
+                        placeholder={field.value ? "" : "Tell me about the role, team, or conversation..."}
+                        className="w-full min-h-[120px] bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary resize-none"
                         {...field}
                       />
-                      <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-foreground/60 transition-all duration-500 group-focus-within:w-full" />
+                      <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -299,7 +295,7 @@ export function ContactForm() {
           </div>
         </div>
 
-        <div className="pt-10">
+        <div className="pt-8">
           <Button
             type="submit"
             disabled={isSubmitting}
@@ -308,12 +304,12 @@ export function ContactForm() {
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-3 h-5 w-5 animate-spin" />
-                Sending Inquiry...
+                Sending Message...
               </>
             ) : (
               <>
                 <Send className="mr-3 h-5 w-5" />
-                Send Inquiry
+                Send Message
               </>
             )}
           </Button>

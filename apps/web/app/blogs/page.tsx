@@ -1,7 +1,6 @@
 import BlogCard from "@/components/blogs/BlogCard";
 import BlogFilters from "@/components/blogs/BlogFilters";
 import Pagination from "@/components/blogs/Pagination";
-import CtaPro from "@/components/common/Cta";
 import SmoothScroll from "@/components/common/SmoothScroll";
 import { getBlogCategories, getPaginatedBlogs } from "sanity-lib";
 
@@ -32,19 +31,20 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
   return (
     <SmoothScroll>
       <div className="pt-16 md:pt-0">
-        {/* Page header */}
-        <div className="px-4 sm:px-6 md:px-12 pt-6 sm:pt-8 md:pt-12 pb-6">
-          <p className="text-[11px] font-semibold text-muted-foreground tracking-[0.15em] uppercase mb-1.5">
-            Writing
-          </p>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground tracking-tight">
+        <div className="px-4 sm:px-6 md:px-12 pt-6 sm:pt-8 md:pt-12 pb-8">
+          <div className="flex items-center gap-3 mb-2.5 max-w-md">
+            <p className="font-mono text-[11px] font-medium text-primary tracking-[0.22em] uppercase whitespace-nowrap">
+              Writing
+            </p>
+            <span aria-hidden="true" className="h-px flex-1 bg-border/70" />
+          </div>
+          <h1 className="font-heading text-3xl sm:text-4xl font-semibold text-foreground tracking-[-0.025em]">
             My Blog
           </h1>
         </div>
 
         <div className="px-4 sm:px-6 md:px-12 pb-16 md:pb-24">
           <div className="flex flex-col lg:flex-row gap-10">
-            {/* Filters sidebar */}
             <div className="lg:w-56 shrink-0">
               <BlogFilters
                 categories={categories}
@@ -52,7 +52,6 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
               />
             </div>
 
-            {/* Blog list */}
             <div className="flex-1 flex flex-col min-h-[50vh]">
               {blogs.length > 0 ? (
                 <>
@@ -85,8 +84,6 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
             </div>
           </div>
         </div>
-
-        <CtaPro />
       </div>
     </SmoothScroll>
   );

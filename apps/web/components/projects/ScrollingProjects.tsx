@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import ProjectContent from "./ProjectContent"
 
 gsap.registerPlugin(ScrollTrigger)
@@ -16,9 +16,11 @@ interface Props {
   projects: FormatedProject[]
 }
 
+const emptySubscribe = () => () => {}
+
 export default function ScrollingProjects({ projects }: Props) {
   const router = useRouter()
-  const [mounted, setMounted] = useState(false)
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const bgRef = useRef<HTMLDivElement>(null)
@@ -27,12 +29,7 @@ export default function ScrollingProjects({ projects }: Props) {
   const imageBoxes = useRef<HTMLDivElement[]>([])
   const contentRefs = useRef<HTMLDivElement[]>([])
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true)
-  }, [])
-
-  // COLOR CHANGE (same as services)
+  // COLOR CHANGE (theme-aware)
   useEffect(() => {
     if (!mounted) return
 
@@ -45,7 +42,6 @@ export default function ScrollingProjects({ projects }: Props) {
           trigger: el,
           start: `top ${index === 0 ? "15%" : "50%"}`,
           end: `bottom ${isLast ? "90%" : "50%"}`,
-          // markers: true,
           toggleActions: "play none none reverse",
           onEnter: () =>
             gsap.to(bgRef.current, {
@@ -71,7 +67,18 @@ export default function ScrollingProjects({ projects }: Props) {
         })
       })
     }, containerRef)
-    return () => ctx.revert()
+
+    const onThemeChange = () => {
+      if (bgRef.current) {
+        bgRef.current.style.backgroundColor = "transparent"
+      }
+    }
+    window.addEventListener("portfolio-theme-change", onThemeChange)
+
+    return () => {
+      ctx.revert()
+      window.removeEventListener("portfolio-theme-change", onThemeChange)
+    }
   }, [projects, mounted])
 
 

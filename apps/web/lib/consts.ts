@@ -62,7 +62,7 @@ export const CONTACT_LINKS = [
   },
   {
     name: "Email",
-    href: "mailto:manifreelancer25@gmail.com",
+    href: "mailto:msmanikanta25@gmail.com",
     icon: Mail,
   },
   {

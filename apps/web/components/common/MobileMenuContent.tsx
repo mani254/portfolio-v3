@@ -22,7 +22,6 @@ export function MobileMenuContent({
 
   const isMobile = useIsMobile();
 
-  // Lock body scroll when mobile menu is active
   useEffect(() => {
     if (menuActive) {
       document.body.style.overflow = "hidden";
@@ -91,14 +90,13 @@ export function MobileMenuContent({
       aria-label="Navigation Menu"
       className="mobile-menu w-full h-screen inset-0 flex flex-col justify-between fixed z-[70] bg-background px-6 sm:px-10 pt-20 pb-6"
     >
-      {/* ── Content Grid ── */}
       <div className="flex-1 flex items-center py-6">
         <div className="w-full max-w-lg mx-auto grid grid-cols-2 gap-8 sm:gap-14 items-start">
           {/* Column 1: Contact & Mail */}
           <div className="space-y-6">
             <div>
               <div
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2"
+                className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2"
                 ref={(el) => {
                   if (el) fadeInUp1.current[0] = el;
                 }}
@@ -111,18 +109,18 @@ export function MobileMenuContent({
                 }}
               >
                 <a
-                  href="mailto:manifreelancer25@gmail.com"
+                  href="mailto:msmanikanta25@gmail.com"
                   onClick={onClose}
-                  className="text-xs sm:text-sm font-medium text-foreground/80 hover:text-foreground hover:underline transition-colors block break-all"
+                  className="font-mono text-xs sm:text-sm font-medium text-foreground/85 hover:text-primary hover:underline transition-colors block break-all"
                 >
-                  manifreelancer25@gmail.com
+                  msmanikanta25@gmail.com
                 </a>
               </div>
             </div>
 
             <div>
               <div
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2"
+                className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2"
                 ref={(el) => {
                   if (el) fadeInUp2.current[0] = el;
                 }}
@@ -142,7 +140,7 @@ export function MobileMenuContent({
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Open ${link.name} in a new tab`}
-                      className="text-xs sm:text-sm font-medium text-foreground/75 hover:text-foreground transition-colors inline-flex items-center gap-1.5"
+                      className="text-xs sm:text-sm font-medium text-foreground/75 hover:text-primary transition-colors inline-flex items-center gap-1.5"
                     >
                       {link.name}
                     </a>
@@ -154,7 +152,7 @@ export function MobileMenuContent({
 
           {/* Column 2: Internal Page Navigation */}
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+            <div className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
               Navigation
             </div>
             <ul className="flex flex-col gap-4 sm:gap-5">
@@ -181,9 +179,9 @@ export function MobileMenuContent({
         </div>
       </div>
 
-      {/* ── Bottom Status Note ── */}
-      <div className="w-full text-center pt-3 border-t border-border/40 text-[11px] text-muted-foreground">
-        Available for fulltime work & freelance systems
+      {/* Bottom Status Note */}
+      <div className="w-full text-center pt-3 border-t border-border/40 font-mono text-[11px] text-muted-foreground">
+        Open to Full-Time Software Engineering Roles
       </div>
     </div>
   );

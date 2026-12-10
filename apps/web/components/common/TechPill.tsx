@@ -13,7 +13,7 @@ const TechPill = ({
     <div
       key={tech.id}
       className={cn(
-        "group inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border border-border/80 bg-white/90 hover:border-[#111827]/40 hover:bg-white hover:shadow-xs transition-all duration-200 text-[13px] sm:text-sm font-medium text-foreground cursor-default select-none shadow-2xs",
+        "group inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border border-border/80 bg-card/85 hover:border-primary/50 hover:bg-card hover:shadow-xs transition-all duration-200 text-[13px] sm:text-sm font-medium text-foreground cursor-default select-none shadow-2xs",
         className
       )}
     >

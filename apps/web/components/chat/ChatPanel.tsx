@@ -94,7 +94,7 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
             </div>
             <span className={cn(
               'absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-card',
-              isConnected ? 'bg-green-500' : 'bg-muted-foreground',
+              isConnected ? 'bg-primary' : 'bg-muted-foreground',
             )} />
           </div>
 

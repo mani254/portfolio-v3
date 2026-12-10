@@ -220,7 +220,7 @@ export default function ProjectDetailsClient({
               <Link
                 key={p.id}
                 href={`/projects/${p.slug}`}
-                className="hover-link group block rounded-3xl border border-border/80 bg-white/80 hover:bg-white hover:border-[#111827]/40 p-4 sm:p-5 transition-all duration-300 shadow-2xs hover:-translate-y-1.5 hover:shadow-xs"
+                className="hover-link group block rounded-3xl border border-border/80 bg-card/85 hover:bg-card hover:border-primary/40 p-4 sm:p-5 transition-all duration-300 shadow-2xs hover:-translate-y-1.5 hover:shadow-xs"
               >
                 {p.mainImage && (
                   <div className="relative aspect-16/10 w-full overflow-hidden rounded-2xl bg-muted/20 border border-border/40 mb-3.5">
@@ -234,10 +234,10 @@ export default function ProjectDetailsClient({
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <h4 className="font-heading font-semibold text-base sm:text-lg text-[#111827] tracking-tight group-hover:text-primary transition-colors">
+                  <h4 className="font-heading font-semibold text-base sm:text-lg text-foreground tracking-tight group-hover:text-primary transition-colors">
                     {p.title}
                   </h4>
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-white text-foreground group-hover:bg-[#111827] group-hover:text-white transition-all">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/60 text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all">
                     <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
                 </div>

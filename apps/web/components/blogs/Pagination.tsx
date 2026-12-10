@@ -44,7 +44,7 @@ export default function Pagination({ currentPage, totalPages, currentCategory }:
                 key={page}
                 href={getPageUrl(page)}
                 className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-medium transition-all ${page === currentPage
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-card border border-border text-foreground hover:border-primary hover:text-primary"
                   }`}
               >

@@ -3,7 +3,6 @@ import { PortableTextComponents } from "next-sanity";
 import Image from "next/image";
 import { urlFor } from "sanity-lib/src/image";
 
-
 function extractTextFromChildren(children: React.ReactNode): string {
   if (typeof children === "string") {
     return children;
@@ -43,7 +42,7 @@ interface TableValue {
 const CommonPortableTextComponent: PortableTextComponents = {
   block: {
     normal: ({ children }) => (
-      <p className="mb-4 text-sm text-foreground leading-relaxed">
+      <p className="mb-5 text-base sm:text-[17px] text-foreground/85 leading-[1.82]">
         {children}
       </p>
     ),
@@ -52,7 +51,7 @@ const CommonPortableTextComponent: PortableTextComponents = {
       const id = slugify(text);
       return (
         <h1
-          className="mt-10 mb-6 scroll-mt-24 font-bold text-3xl text-foreground md:text-4xl"
+          className="mt-12 mb-5 scroll-mt-24 font-heading font-semibold text-2xl sm:text-3xl md:text-4xl tracking-[-0.025em] text-foreground"
           id={id}
         >
           {children}
@@ -64,7 +63,7 @@ const CommonPortableTextComponent: PortableTextComponents = {
       const id = slugify(text);
       return (
         <h2
-          className="mt-8 mb-5 scroll-mt-24 font-semibold text-2xl text-foreground md:text-3xl"
+          className="mt-10 mb-4 scroll-mt-24 font-heading font-semibold text-xl sm:text-2xl md:text-[28px] tracking-[-0.02em] text-foreground"
           id={id}
         >
           {children}
@@ -76,7 +75,7 @@ const CommonPortableTextComponent: PortableTextComponents = {
       const id = slugify(text);
       return (
         <h3
-          className="mt-8 mb-4 scroll-mt-24 font-semibold text-foreground text-xl md:text-2xl"
+          className="mt-8 mb-3 scroll-mt-24 font-heading font-semibold text-lg sm:text-xl md:text-2xl tracking-[-0.015em] text-foreground"
           id={id}
         >
           {children}
@@ -88,7 +87,7 @@ const CommonPortableTextComponent: PortableTextComponents = {
       const id = slugify(text);
       return (
         <h4
-          className="mt-6 mb-3 scroll-mt-24 font-semibold text-lg text-foreground md:text-xl"
+          className="mt-6 mb-3 scroll-mt-24 font-heading font-semibold text-base sm:text-lg text-foreground"
           id={id}
         >
           {children}
@@ -96,29 +95,31 @@ const CommonPortableTextComponent: PortableTextComponents = {
       );
     },
     blockquote: ({ children }) => (
-      <blockquote className="my-6 border-l-4 border-primary py-2 pl-4 text-lg text-muted-foreground italic bg-muted/20 rounded-r-lg">
+      <blockquote className="my-7 border-l-2 border-primary/65 py-1 pl-5 text-base sm:text-lg text-muted-foreground italic leading-[1.75]">
         {children}
       </blockquote>
     ),
   },
   list: {
     bullet: ({ children }) => (
-      <ul className="mb-4 ml-6 list-outside list-disc space-y-2 text-foreground">{children}</ul>
+      <ul className="mb-6 ml-6 list-outside list-disc space-y-2.5 text-foreground/85">
+        {children}
+      </ul>
     ),
     number: ({ children }) => (
-      <ol className="mb-4 ml-6 list-outside list-decimal space-y-2 text-foreground">
+      <ol className="mb-6 ml-6 list-outside list-decimal space-y-2.5 text-foreground/85">
         {children}
       </ol>
     ),
   },
   listItem: {
     bullet: ({ children }) => (
-      <li className="text-sm leading-relaxed">
+      <li className="text-base sm:text-[17px] leading-[1.78]">
         {children}
       </li>
     ),
     number: ({ children }) => (
-      <li className="text-sm leading-relaxed">
+      <li className="text-base sm:text-[17px] leading-[1.78]">
         {children}
       </li>
     ),
@@ -128,9 +129,14 @@ const CommonPortableTextComponent: PortableTextComponents = {
       <strong className="font-semibold text-foreground">{children}</strong>
     ),
     em: ({ children }) => <em className="italic">{children}</em>,
+    code: ({ children }) => (
+      <code className="rounded bg-muted/80 border border-border/60 px-1.5 py-0.5 font-mono text-[0.87em] text-primary">
+        {children}
+      </code>
+    ),
     link: ({ children, value }) => (
       <a
-        className="text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
+        className="text-primary underline decoration-primary/45 underline-offset-4 transition-colors hover:decoration-primary"
         href={value?.href}
         rel="noopener noreferrer"
         target="_blank"
@@ -152,7 +158,7 @@ const CommonPortableTextComponent: PortableTextComponents = {
         .url();
 
       return (
-        <div className="my-8 overflow-hidden rounded-xl border border-border">
+        <div className="my-8 overflow-hidden rounded-xl border border-border/80">
           <Image
             alt={value.alt || "Article content illustration"}
             className="h-auto w-full object-cover"
@@ -199,10 +205,11 @@ const CommonPortableTextComponent: PortableTextComponents = {
                       const CellTag = cell?.isHeader ? "th" : "td";
                       return (
                         <CellTag
-                          className={`border border-border px-4 py-3 text-left ${cell?.isHeader
-                            ? "bg-muted font-semibold text-foreground"
-                            : "text-muted-foreground"
-                            } text-sm md:text-sm`}
+                          className={`border border-border px-4 py-3 text-left ${
+                            cell?.isHeader
+                              ? "bg-muted font-semibold text-foreground"
+                              : "text-muted-foreground"
+                          } text-[14.5px] sm:text-[15px]`}
                           key={cellIndex}
                         >
                           {cell?.content || ""}

@@ -7,11 +7,11 @@ import MobileNav from "@/components/common/MobileNav";
 import Sidebar from "@/components/common/Sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
 });
 
@@ -20,20 +20,25 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:1234"
   ),
   title: {
-    default: "Sai Manikanta — Full-Stack Developer",
+    default: "Sai Manikanta — Full-Stack & Systems Engineer",
     template: "%s | Sai Manikanta",
   },
   description:
-    "Full-stack developer with 3+ years of experience building scalable web applications and seamless user experiences.",
+    "Full-stack software engineer with 3+ years of experience architecting scalable web platforms, real-time systems, and AI-powered products.",
   openGraph: {
-    title: "Sai Manikanta — Full-Stack Developer",
+    title: "Sai Manikanta — Full-Stack & Systems Engineer",
     description:
-      "Full-stack developer with 3+ years of experience building scalable web applications.",
+      "Full-stack software engineer with 3+ years of experience building scalable web applications and production systems.",
     url: "/",
     siteName: "Sai Manikanta",
     locale: "en_US",
@@ -41,9 +46,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Sai Manikanta — Full-Stack Developer",
+    title: "Sai Manikanta — Full-Stack & Systems Engineer",
     description:
-      "Full-stack developer with 3+ years of experience building scalable web applications.",
+      "Full-stack software engineer with 3+ years of experience building scalable web applications and production systems.",
   },
   robots: {
     index: true,
@@ -51,7 +56,23 @@ export const metadata: Metadata = {
   },
 };
 
-
+const THEME_INIT_SCRIPT = `
+(function () {
+  try {
+    var stored = localStorage.getItem('portfolio-theme');
+    var root = document.documentElement;
+    if (stored === 'light') {
+      root.classList.remove('dark');
+      root.style.colorScheme = 'light';
+    } else {
+      root.classList.add('dark');
+      root.style.colorScheme = 'dark';
+    }
+  } catch (e) {
+    document.documentElement.classList.add('dark');
+  }
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -61,8 +82,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${inter.variable}`}
+      suppressHydrationWarning
+      className={`dark ${geist.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="antialiased w-full overflow-x-hidden bg-background text-foreground">
         {/* Custom cursor */}
         <Cursor />
@@ -70,11 +95,11 @@ export default function RootLayout({
         {/* Desktop sidebar (fixed, 240px wide) */}
         <Sidebar />
 
-        {/* Subtle, unnoticeable animated background colors for a cool ambient depth */}
+        {/* Subtle cool ambient depth */}
         <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden select-none">
-          <div className="absolute -top-[12%] -left-[8%] w-[50vw] h-[50vw] max-w-[650px] max-h-[650px] rounded-full bg-gradient-to-br from-emerald-200/25 via-teal-100/15 to-transparent blur-3xl animate-ambient-1" />
-          <div className="absolute top-[25%] -right-[10%] w-[45vw] h-[45vw] max-w-[600px] max-h-[600px] rounded-full bg-gradient-to-bl from-amber-200/20 via-orange-100/15 to-transparent blur-3xl animate-ambient-2" />
-          <div className="absolute -bottom-[15%] left-[25%] w-[40vw] h-[40vw] max-w-[500px] max-h-[500px] rounded-full bg-gradient-to-tr from-lime-100/20 via-slate-100/20 to-transparent blur-3xl" />
+          <div className="absolute -top-[12%] -left-[8%] w-[50vw] h-[50vw] max-w-[650px] max-h-[650px] rounded-full bg-gradient-to-br from-sky-500/7 via-slate-500/4 to-transparent blur-3xl animate-ambient-1" />
+          <div className="absolute top-[25%] -right-[10%] w-[45vw] h-[45vw] max-w-[600px] max-h-[600px] rounded-full bg-gradient-to-bl from-indigo-400/6 via-blue-500/3 to-transparent blur-3xl animate-ambient-2" />
+          <div className="absolute -bottom-[15%] left-[25%] w-[40vw] h-[40vw] max-w-[500px] max-h-[500px] rounded-full bg-gradient-to-tr from-cyan-500/5 via-slate-500/3 to-transparent blur-3xl" />
         </div>
 
         {/* Main content area — offset by sidebar on md+ */}

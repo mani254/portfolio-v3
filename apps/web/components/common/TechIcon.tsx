@@ -205,7 +205,7 @@ export function TechIcon({ name, image, className = "w-4 h-4" }: TechIconProps) 
     case "express":
     case "expressjs":
       return (
-        <div className={`flex items-center justify-center font-bold text-[11px] tracking-tighter text-[#111827] ${className}`}>
+        <div className={`flex items-center justify-center font-bold text-[11px] tracking-tighter text-foreground ${className}`}>
           ex
         </div>
       );

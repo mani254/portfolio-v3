@@ -9,7 +9,6 @@ import { CompanyLogo } from "./CompanyLogo";
 import SectionHeader, { HighlightPill } from "./SectionHeader";
 import { TechIcon } from "./TechIcon";
 
-// Curated authentic tech stacks for Sai's experiences
 const EXPERIENCE_TECH_MAP: Record<string, string[]> = {
   worldvisa: [
     "Next.js",
@@ -72,12 +71,23 @@ function calculateDuration(startDateStr: string, endDateStr?: string): string {
 
   const parts: string[] = [];
   if (years > 0) parts.push(`${years} yr${years > 1 ? "s" : ""}`);
-  if (remainingMonths > 0) parts.push(`${remainingMonths} mo${remainingMonths > 1 ? "s" : ""}`);
+  if (remainingMonths > 0)
+    parts.push(`${remainingMonths} mo${remainingMonths > 1 ? "s" : ""}`);
 
   return parts.join(" ") || "1 mo";
 }
 
-function parseExperienceDescription(description?: any[]) {
+interface PortableTextSpan {
+  text?: string;
+}
+
+interface PortableTextBlockLike {
+  _type?: string;
+  listItem?: string;
+  children?: PortableTextSpan[];
+}
+
+function parseExperienceDescription(description?: PortableTextBlockLike[]) {
   if (!description || !Array.isArray(description)) {
     return { summary: null, bullets: [] };
   }
@@ -89,13 +99,12 @@ function parseExperienceDescription(description?: any[]) {
     if (block._type !== "block" || !block.children) continue;
 
     const text = block.children
-      .map((c: any) => c.text || "")
+      .map((c) => c.text || "")
       .join("")
       .trim();
 
     if (!text) continue;
 
-    // Filter out intermediate section labels
     const lower = text.toLowerCase();
     if (lower === "key contributions:" || lower === "key contributions") {
       continue;
@@ -120,9 +129,10 @@ interface ExperienceSectionProps {
 export default function ExperienceSection({
   experiences = [],
 }: ExperienceSectionProps) {
-  // First item open by default; clicking toggles, opening one closes others
   const [openId, setOpenId] = useState<string | null>(() =>
-    experiences.length > 0 ? experiences[0].id || experiences[0].companyName : null
+    experiences.length > 0
+      ? experiences[0].id || experiences[0].companyName
+      : null
   );
 
   const toggleExpand = (id: string) => {
@@ -138,35 +148,34 @@ export default function ExperienceSection({
       className="unique-section"
     >
       <div className="max-w-6xl mx-auto">
-        {/* Editorial 2-column layout on Desktop; clean single column on mobile */}
         <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8 lg:gap-14 items-start">
-          
-          {/* Left Contextual Column (Sticky on desktop) */}
+          {/* Left Contextual Column */}
           <div className="lg:sticky lg:top-24 space-y-4">
             <SectionHeader
               badge="EXPERIENCE"
-              badgeDot={true}
               headingId="experience-heading"
               title={
                 <>
-                  Where I&apos;ve <HighlightPill variant="green">worked</HighlightPill> & what I&apos;ve{" "}
-                  <HighlightPill variant="coral">built.</HighlightPill>
+                  Where I&apos;ve{" "}
+                  <HighlightPill variant="sky">worked</HighlightPill> &amp;
+                  what I&apos;ve{" "}
+                  <HighlightPill variant="indigo">shipped.</HighlightPill>
                 </>
               }
             />
 
-            {/* Contextual metadata & natural overview */}
             <div className="hidden lg:flex flex-col gap-2.5 pt-1 text-xs text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>3+ Years Professional Work</span>
+              <div className="flex items-center gap-2 font-mono">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                <span>3+ Years Engineering Work</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 font-mono">
                 <span className="w-1.5 h-1.5 rounded-full bg-border" />
-                <span>Full-Stack & Systems Engineering</span>
+                <span>Full-Stack &amp; Systems Architecture</span>
               </div>
-              <p className="text-[13px] text-muted-foreground/80 leading-relaxed pt-1">
-                A breakdown of teams, engineering responsibilities, and tools used across full-time and freelance projects.
+              <p className="text-[14px] text-muted-foreground leading-[1.7] pt-1">
+                A breakdown of engineering teams, ownership areas, and production
+                systems I&apos;ve built and scaled.
               </p>
             </div>
           </div>
@@ -180,12 +189,15 @@ export default function ExperienceSection({
                 const contentId = `exp-content-${index}`;
 
                 const startDate = formatMonthYear(exp.startDate);
-                const endDate = exp.endDate ? formatMonthYear(exp.endDate) : "Present";
+                const endDate = exp.endDate
+                  ? formatMonthYear(exp.endDate)
+                  : "Present";
                 const duration = calculateDuration(exp.startDate, exp.endDate);
 
-                const { summary, bullets } = parseExperienceDescription(exp.description);
+                const { summary, bullets } = parseExperienceDescription(
+                  exp.description
+                );
 
-                // Lookup technologies or fallback to core stack
                 const lookupKey = exp.companyName.toLowerCase();
                 const techs =
                   EXPERIENCE_TECH_MAP[lookupKey] ||
@@ -206,13 +218,11 @@ export default function ExperienceSection({
                     key={expKey}
                     className="relative group transition-all duration-200"
                   >
-                    {/* Horizontal connector tick from vertical timeline to card */}
                     <div
                       aria-hidden="true"
                       className="absolute -left-4 sm:-left-7 top-4 w-4 sm:w-7 h-[1px] bg-border/80"
                     />
 
-                    {/* ── Accordion Header Button ── */}
                     <button
                       type="button"
                       onClick={() => toggleExpand(expKey)}
@@ -221,38 +231,41 @@ export default function ExperienceSection({
                       className="w-full text-left flex items-start justify-between gap-3 sm:gap-4 py-1 group/btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg transition-colors cursor-pointer select-none"
                     >
                       <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0">
-                        {/* Real Company Logo from Sanity */}
                         <CompanyLogo
                           src={exp.logo}
                           name={exp.companyName}
                           className="mt-0.5"
                         />
 
-                        {/* Role, Company & Metadata */}
                         <div className="min-w-0">
-                          <h3 className="font-heading font-semibold text-sm sm:text-base md:text-lg text-[#111827] tracking-tight leading-snug">
+                          <h3 className="font-heading font-semibold text-base sm:text-[17px] text-foreground tracking-tight leading-snug">
                             {exp.designation}{" "}
-                            <span className="text-[#6b7280] font-normal text-xs sm:text-sm md:text-base">
+                            <span className="text-muted-foreground font-normal text-xs sm:text-sm md:text-base">
                               — {exp.companyName}
                             </span>
                           </h3>
 
-                          {/* Subtitle metadata */}
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-[#6b7280]">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-muted-foreground font-mono">
                             <span>{exp.employmentType || "Full-time"}</span>
-                            <span aria-hidden="true" className="text-border">|</span>
+                            <span aria-hidden="true" className="text-border">
+                              |
+                            </span>
                             <span>
                               {startDate}—{endDate}
                             </span>
                             {duration && (
                               <>
-                                <span aria-hidden="true" className="text-border">|</span>
+                                <span aria-hidden="true" className="text-border">
+                                  |
+                                </span>
                                 <span>{duration}</span>
                               </>
                             )}
                             {exp.location && (
                               <>
-                                <span aria-hidden="true" className="text-[#9ca3af]">·</span>
+                                <span aria-hidden="true" className="text-border">
+                                  ·
+                                </span>
                                 <span>{exp.location}</span>
                               </>
                             )}
@@ -260,8 +273,7 @@ export default function ExperienceSection({
                         </div>
                       </div>
 
-                      {/* Accordion Chevron toggle icon */}
-                      <div className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center text-[#6b7280] group-hover/btn:text-[#111827] transition-colors">
+                      <div className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center text-muted-foreground group-hover/btn:text-foreground transition-colors">
                         <ChevronDown
                           className={cn(
                             "h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 ease-out",
@@ -271,7 +283,6 @@ export default function ExperienceSection({
                       </div>
                     </button>
 
-                    {/* ── Accordion Body (Collapsible Content) ── */}
                     <AnimatePresence initial={false}>
                       {isOpen && (
                         <motion.div
@@ -281,28 +292,29 @@ export default function ExperienceSection({
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
+                          transition={{
+                            duration: 0.3,
+                            ease: [0.04, 0.62, 0.23, 0.98],
+                          }}
                           className="overflow-hidden"
                         >
                           <div className="pt-3 sm:pt-4 pl-10 sm:pl-12 space-y-3.5 sm:space-y-4">
-                            {/* High-level summary paragraph */}
                             {summary && (
-                              <p className="text-[#4b5563] text-xs sm:text-sm leading-relaxed">
+                              <p className="text-muted-foreground text-sm sm:text-[15px] leading-[1.75]">
                                 {summary}
                               </p>
                             )}
 
-                            {/* Bullet points with soft circular dots */}
                             {bullets.length > 0 && (
-                              <ul className="space-y-2 sm:space-y-2.5">
+                              <ul className="space-y-2.5 sm:space-y-3">
                                 {bullets.map((point, bulletIdx) => (
                                   <li
                                     key={bulletIdx}
-                                    className="flex items-start gap-2.5 text-xs sm:text-sm text-[#4b5563] leading-relaxed"
+                                    className="flex items-start gap-2.5 text-sm sm:text-[15px] text-muted-foreground leading-[1.72]"
                                   >
                                     <span
                                       aria-hidden="true"
-                                      className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#9ca3af] shrink-0"
+                                      className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary/70 shrink-0"
                                     />
                                     <span>{point}</span>
                                   </li>
@@ -310,16 +322,18 @@ export default function ExperienceSection({
                               </ul>
                             )}
 
-                            {/* Tech pill badges matching reference image */}
                             {techs.length > 0 && (
                               <div className="pt-2 sm:pt-3">
                                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                   {techs.map((tech) => (
                                     <div
                                       key={tech}
-                                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border border-border/80 bg-white/80 hover:bg-white hover:border-[#111827]/40 text-[11px] sm:text-xs font-medium text-[#374151] transition-all duration-200 shadow-2xs select-none"
+                                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full border border-border/80 bg-card/65 hover:bg-card hover:border-primary/40 text-[11.5px] sm:text-xs font-medium text-foreground/90 transition-all duration-200 select-none"
                                     >
-                                      <TechIcon name={tech} className="w-3.5 h-3.5 shrink-0" />
+                                      <TechIcon
+                                        name={tech}
+                                        className="w-3.5 h-3.5 shrink-0"
+                                      />
                                       <span>{tech}</span>
                                     </div>
                                   ))}
@@ -335,7 +349,6 @@ export default function ExperienceSection({
               })}
             </div>
           </div>
-
         </div>
       </div>
     </section>

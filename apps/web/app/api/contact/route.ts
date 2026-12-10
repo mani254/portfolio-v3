@@ -21,9 +21,10 @@ interface ContactFormPayload {
   email?: string;
   message?: string;
   country?: string;
+  topic?: string;
+  company?: string;
   service?: string;
   description?: string;
-  budget?: string;
 }
 
 const sendMail = async ({ to, subject, html }: SendMailParams) => {
@@ -44,34 +45,63 @@ const sendMail = async ({ to, subject, html }: SendMailParams) => {
   }
 };
 
-const generateContactFormHtml = ({ name, phoneNo, email, message, country, service, description, budget }: ContactFormPayload) => {
+const generateContactFormHtml = ({
+  name,
+  phoneNo,
+  email,
+  message,
+  country,
+  topic,
+  company,
+  service,
+  description,
+}: ContactFormPayload) => {
   return `<div style="max-width: 600px; margin: auto; background-color: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); font-family: Arial, sans-serif;">
     <div style="font-size: 24px; color: #333; text-align: center; margin-bottom: 20px;">
-      New Contact Form Submission
+      New Portfolio Contact Submission
     </div>
     <div style="font-size: 16px; line-height: 1.6; color: #555;">
       <p><strong>Name:</strong> ${name || "Not provided"}</p>
       <p><strong>Phone:</strong> ${phoneNo || "Not provided"}</p>
       <p><strong>Email:</strong> ${email || "Not provided"}</p>
-      <p><strong>Message:</strong> ${message || "Not provided"}</p>
+      <p><strong>Topic:</strong> ${topic || service || "Not provided"}</p>
+      <p><strong>Company / Team:</strong> ${company || "Not provided"}</p>
       <p><strong>Country:</strong> ${country || "Not provided"}</p>
-      <p><strong>Service:</strong> ${service || "Not provided"}</p>
-      <p><strong>Description:</strong> ${description || "Not provided"}</p>
-      <p><strong>Budget:</strong> ${budget || "Not provided"}</p>
+      <p><strong>Message:</strong> ${message || description || "Not provided"}</p>
     </div>
   </div>`;
 };
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, phoneNo, email, message, country, service, description, budget } = await req.json();
+    const {
+      name,
+      phoneNo,
+      email,
+      message,
+      country,
+      topic,
+      company,
+      service,
+      description,
+    } = await req.json();
 
-    const template = generateContactFormHtml({ name, phoneNo, email, message, country, service, description, budget });
+    const template = generateContactFormHtml({
+      name,
+      phoneNo,
+      email,
+      message,
+      country,
+      topic,
+      company,
+      service,
+      description,
+    });
 
     await sendMail({
       subject: 'Manidev Contact Form',
       html: template,
-      to: 'manifreelancer25@gmail.com'
+      to: 'msmanikanta25@gmail.com',
     });
 
     return NextResponse.json({ message: 'Form Submitted Successfully' }, { status: 200 });

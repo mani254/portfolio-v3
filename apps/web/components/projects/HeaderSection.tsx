@@ -48,7 +48,7 @@ const HeaderSection = ({ project }: { project: Project }) => {
             {project.liveUrl && (
               <Link href={project.liveUrl} target="_blank" className="hover-link">
                 <Button
-                  className="flex items-center gap-2 bg-[#111827] text-white hover:bg-black rounded-full px-4 py-2 text-xs font-semibold shadow-2xs cursor-pointer"
+                  className="flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-4 py-2 text-xs font-semibold shadow-2xs cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Live Demo</span>

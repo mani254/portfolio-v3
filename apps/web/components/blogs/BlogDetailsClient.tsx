@@ -83,7 +83,7 @@ export default function BlogDetailsClient({ blog }: { blog: Blog }) {
             ))}
           </div>
           
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground mb-6 leading-snug tracking-tight">
+          <h1 className="font-heading text-3xl sm:text-4xl md:text-[42px] font-semibold text-foreground mb-6 leading-[1.18] tracking-[-0.03em]">
             {blog.title}
           </h1>
           
@@ -104,7 +104,7 @@ export default function BlogDetailsClient({ blog }: { blog: Blog }) {
 
         {/* Main Image */}
         {blog.mainImage && (
-          <div className="relative w-full aspect-21/9 md:aspect-3/1 rounded-3xl overflow-hidden mb-16 shadow-2xl bg-muted border border-border">
+          <div className="relative w-full aspect-21/9 md:aspect-3/1 rounded-3xl overflow-hidden mb-14 bg-muted border border-border/80">
             <Image
               src={blog.mainImage}
               alt={blog.mainImageAlt || blog.title || "Blog cover image"}
@@ -115,14 +115,14 @@ export default function BlogDetailsClient({ blog }: { blog: Blog }) {
           </div>
         )}
 
-        <div className="flex flex-col lg:flex-row gap-16 relative">
-          {/* Left Column - Content */}
-          <div className="lg:w-3/4 pb-24 mx-auto lg:mx-0 min-w-0 w-full max-w-4xl px-4 lg:px-0">
-            
+        <div className="flex flex-col lg:flex-row gap-14 relative">
+          {/* Left Column - Content (optimal reading measure) */}
+          <div className="lg:w-3/4 pb-24 mx-auto lg:mx-0 min-w-0 w-full max-w-[68ch] px-2 lg:px-0">
+
             {/* Overview */}
             {blog.overview && (
-              <section id="overview" className="scroll-mt-32 mb-16">
-                 <p className="text-xl md:text-2xl text-foreground/90 font-light leading-relaxed border-l-4 border-primary pl-6 py-2">
+              <section id="overview" className="scroll-mt-32 mb-12">
+                 <p className="text-lg sm:text-xl text-muted-foreground font-normal leading-[1.72] border-l-2 border-primary/70 pl-5 py-1">
                    {blog.overview}
                  </p>
               </section>
@@ -131,11 +131,11 @@ export default function BlogDetailsClient({ blog }: { blog: Blog }) {
             {/* Sections */}
             {blog.sections?.map((section, idx) => {
               if (!section.title || !section.description) return null;
-              
+
               return (
-                <section id={`section-${idx}`} key={idx} className="scroll-mt-32 mb-20">
-                  <h2 className="text-3xl font-bold text-foreground mb-8 pb-4 border-b border-border/30">{section.title}</h2>
-                  <div className="prose prose-lg dark:prose-invert max-w-none prose-headings:font-bold prose-headings:text-foreground prose-a:text-primary hover:prose-a:text-primary/80 prose-img:rounded-2xl prose-img:shadow-lg prose-pre:bg-muted prose-pre:border prose-pre:border-border text-muted-foreground">
+                <section id={`section-${idx}`} key={idx} className="scroll-mt-32 mb-16">
+                  <h2 className="font-heading text-2xl sm:text-[28px] font-semibold text-foreground tracking-[-0.02em] mb-6 pb-3 border-b border-border/50">{section.title}</h2>
+                  <div className="max-w-none text-foreground/85">
                     <PortableText components={CommonPortableTextComponent} value={section.description} />
                   </div>
                 </section>
@@ -267,7 +267,7 @@ export default function BlogDetailsClient({ blog }: { blog: Blog }) {
                         }`}
                     >
                       {activeSection === section.id && (
-                        <span className="absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--primary),0.6)]" />
+                        <span className="absolute -left-8 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary" />
                       )}
                       {section.label}
                     </button>

@@ -13,7 +13,7 @@ export default function SidebarNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col items-center justify-center gap-7 w-full my-auto text-center">
+    <nav className="flex flex-col items-center justify-center gap-6 w-full my-auto text-center">
       {items.map(({ label, href }) => {
         const isActive =
           href === "/"
@@ -25,13 +25,14 @@ export default function SidebarNav({ items }: { items: NavItem[] }) {
             key={label}
             href={href}
             className={cn(
-              "hover-link text-[12px] tracking-[0.22em] uppercase transition-colors duration-200",
+              "hover-link font-mono text-[12px] tracking-[0.22em] uppercase transition-colors duration-200 inline-flex items-center gap-1.5",
               isActive
-                ? "text-[#16a34a] font-bold"
-                : "text-[#4b5563] font-semibold hover:text-[#111827]"
+                ? "text-primary font-bold"
+                : "text-muted-foreground font-semibold hover:text-foreground"
             )}
           >
-            {label}
+            {isActive && <span className="text-[10px]">&gt;</span>}
+            <span>{label}</span>
           </Link>
         );
       })}

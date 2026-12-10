@@ -30,7 +30,7 @@ export default function ProjectContent({ project, index: _index, isMobile }: Pro
             href={`/projects/${project.slug}`}
             className={cn(
               "group/link flex items-center gap-2 px-4 py-2 rounded-full border border-border/50",
-              "bg-white/60 backdrop-blur-md",
+              "bg-card/75 backdrop-blur-md",
               "transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5"
             )}
           >
@@ -67,7 +67,7 @@ export default function ProjectContent({ project, index: _index, isMobile }: Pro
                 key={tech.id}
                 className={cn(
                   "flex items-center gap-2.5 px-3 py-1 border border-border/50 rounded-full shadow-sm",
-                  "bg-white/60 backdrop-blur-md transition-all duration-300",
+                  "bg-card/75 backdrop-blur-md transition-all duration-300",
                   "hover:shadow-lg hover:-translate-y-0.5"
                 )}
               >

@@ -14,7 +14,6 @@ interface CompanyLogoProps {
 export function CompanyLogo({ src, name, className }: CompanyLogoProps) {
   const [imageError, setImageError] = useState(false);
 
-  // Fallback initials if logo is unavailable
   const initials = name
     .split(/\s+/)
     .map((word) => word[0])
@@ -26,7 +25,7 @@ export function CompanyLogo({ src, name, className }: CompanyLogoProps) {
   return (
     <div
       className={cn(
-        "relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-white shadow-2xs overflow-hidden transition-all duration-200 group-hover:border-[#111827]/40",
+        "relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-card shadow-2xs overflow-hidden transition-all duration-200 group-hover:border-primary/40",
         className
       )}
     >
@@ -41,11 +40,11 @@ export function CompanyLogo({ src, name, className }: CompanyLogoProps) {
           onError={() => setImageError(true)}
         />
       ) : initials ? (
-        <span className="text-[11px] font-bold text-[#111827] tracking-tight">
+        <span className="text-[11px] font-mono font-bold text-foreground tracking-tight">
           {initials}
         </span>
       ) : (
-        <Building2 className="h-4 w-4 text-[#4b5563]" />
+        <Building2 className="h-4 w-4 text-muted-foreground" />
       )}
     </div>
   );

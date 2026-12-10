@@ -19,7 +19,6 @@ interface SkillsProps {
 export default function Skills({ technologies = [] }: SkillsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Group technologies strictly from Sanity data
   const groupedTech = technologies.reduce(
     (acc: Record<string, Technology[]>, tech) => {
       const category = tech.category?.trim() || "Other";
@@ -30,7 +29,6 @@ export default function Skills({ technologies = [] }: SkillsProps) {
     {}
   );
 
-  // Priority sorting for known categories, followed by any other dynamic categories in Sanity
   const preferredOrder = [
     ...TECH_CATEGORIES,
     "Frontend",
@@ -96,51 +94,40 @@ export default function Skills({ technologies = [] }: SkillsProps) {
   }, [categories.length]);
 
   return (
-    <section
-      ref={containerRef}
-      className="unique-section"
-    >
+    <section ref={containerRef} className="unique-section">
       <div className="max-w-5xl mx-auto">
-        {/* Centered Top Header */}
         <div className="mb-10 sm:mb-14">
           <SectionHeader
             badge="MY SKILLS"
-            badgeDot={true}
             headingId="skills-heading"
             center={true}
             title={
               <>
                 The tools I use to{" "}
-                <HighlightPill variant="coral">build</HighlightPill> &{" "}
-                <HighlightPill variant="green">scale.</HighlightPill>
+                <HighlightPill variant="sky">build</HighlightPill> &amp;{" "}
+                <HighlightPill variant="indigo">scale.</HighlightPill>
               </>
             }
           />
         </div>
 
-        {/* Centered Skills Categories */}
         <div className="space-y-8 sm:space-y-11 max-w-4xl mx-auto">
           {categories.map((category) => {
             const techList = groupedTech[category] || [];
 
             return (
-              <div
-                key={category}
-                className="skill-category text-center"
-              >
-                {/* Category Title */}
-                <h3 className="category-title text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-muted-foreground/80 mb-3.5">
+              <div key={category} className="skill-category text-center">
+                <h3 className="category-title font-mono text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-muted-foreground mb-3.5">
                   {category}
                 </h3>
 
-                {/* Tech Pills (Centered with slightly increased font size & padding) */}
                 <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
                   {techList.map((tech) => (
                     <div
                       key={tech.id || tech.title}
                       className="tech-pill-container"
                     >
-                      <div className="group inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border border-border/80 bg-white/90 hover:border-[#111827]/40 hover:bg-white hover:shadow-xs transition-all duration-200 text-[13px] sm:text-sm font-medium text-foreground cursor-default select-none shadow-2xs">
+                      <div className="group inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border border-border/80 bg-card/65 hover:border-primary/45 hover:bg-card transition-all duration-200 text-[13.5px] sm:text-sm font-medium text-foreground cursor-default select-none">
                         <TechIcon
                           name={tech.title}
                           image={tech.image}

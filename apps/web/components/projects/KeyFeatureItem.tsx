@@ -83,7 +83,7 @@ export default function KeyFeatureItem({ question, answer, value }: KeyFeatureIt
   return (
     <AccordionItem
       value={value}
-      className="bg-card border border-border rounded-xl px-6 mb-4 shadow-sm overflow-hidden data-[state=open]:border-primary/50 transition-all duration-300"
+      className="bg-card/75 border border-border/80 rounded-xl px-6 mb-4 overflow-hidden data-[state=open]:border-primary/45 transition-all duration-300"
     >
       <AccordionTrigger className="hover:no-underline py-3 outline-none ring-0 border-0">
         <h5 className="font-semibold">
@@ -91,7 +91,7 @@ export default function KeyFeatureItem({ question, answer, value }: KeyFeatureIt
         </h5>
       </AccordionTrigger>
       <AccordionContent>
-        <div className="text-muted-foreground leading-relaxed text-[15px]">
+        <div className="text-muted-foreground leading-[1.78] text-[15.5px]">
           <PortableText components={FaqPortableTextComponents} value={answer} />
         </div>
       </AccordionContent>
