@@ -1,0 +1,68 @@
+import type { CreateChatInput } from '@org/shared';
+import { type ChatEntity, toChatEntity } from './chat.entity.js';
+import { ChatModel, type RawChatDocument } from './chat.schema.js';
+
+export class ChatRepository {
+  async findById(id: string): Promise<ChatEntity | null> {
+    const doc = await ChatModel.findById(id).lean<RawChatDocument>().exec();
+    return doc ? toChatEntity(doc) : null;
+  }
+
+  async findByIdAndSession(
+    chatId: string,
+    sessionId: string,
+  ): Promise<ChatEntity | null> {
+    const doc = await ChatModel.findOne({ _id: chatId, sessionId })
+      .lean<RawChatDocument>()
+      .exec();
+    return doc ? toChatEntity(doc) : null;
+  }
+
+  async findBySessionId(sessionId: string, limit = 20): Promise<ChatEntity[]> {
+    const docs = await ChatModel.find({ sessionId })
+      .sort({ updatedAt: -1 })
+      .limit(limit)
+      .lean<RawChatDocument[]>()
+      .exec();
+    return docs.map(toChatEntity);
+  }
+
+  async findOrCreateAiChat(sessionId: string, userId?: string): Promise<ChatEntity> {
+    const existing = await ChatModel.findOne({
+      sessionId,
+      type: 'ai_assistant',
+    })
+      .lean<RawChatDocument>()
+      .exec();
+
+    if (existing) {
+      return toChatEntity(existing);
+    }
+
+    const created = await ChatModel.create({
+      sessionId,
+      userId: userId ?? null,
+      type: 'ai_assistant',
+    });
+
+    return toChatEntity(created.toObject() as RawChatDocument);
+  }
+
+  async create(input: CreateChatInput): Promise<ChatEntity> {
+    const created = await ChatModel.create({
+      sessionId: input.sessionId,
+      userId: input.userId ?? null,
+      type: input.type ?? 'ai_assistant',
+      title: input.title ?? null,
+      aiModel: input.aiModel ?? null,
+      metadata: input.metadata ?? {},
+    });
+    return toChatEntity(created.toObject() as RawChatDocument);
+  }
+
+  async resetChatCounters(chatId: string): Promise<void> {
+    await ChatModel.findByIdAndUpdate(chatId, {
+      $set: { messageCount: 0, lastMessage: null },
+    }).exec();
+  }
+}
