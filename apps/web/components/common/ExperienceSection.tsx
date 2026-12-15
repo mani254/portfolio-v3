@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import React, { useState } from "react";
-import type { Experience } from "sanity-lib";
+import type { LexicalRichText, PortfolioExperience } from "@/lib/cms";
 import { CompanyLogo } from "./CompanyLogo";
 import SectionHeader, { HighlightPill } from "./SectionHeader";
 import { TechIcon } from "./TechIcon";
@@ -77,32 +77,40 @@ function calculateDuration(startDateStr: string, endDateStr?: string): string {
   return parts.join(" ") || "1 mo";
 }
 
-interface PortableTextSpan {
+interface LexicalNodeLike {
+  type?: string;
   text?: string;
+  children?: LexicalNodeLike[];
 }
 
-interface PortableTextBlockLike {
-  _type?: string;
-  listItem?: string;
-  children?: PortableTextSpan[];
+function extractLexicalText(node?: LexicalNodeLike): string {
+  if (!node) return "";
+  if (typeof node.text === "string") return node.text;
+  if (!Array.isArray(node.children)) return "";
+  return node.children.map(extractLexicalText).join("");
 }
 
-function parseExperienceDescription(description?: PortableTextBlockLike[]) {
-  if (!description || !Array.isArray(description)) {
-    return { summary: null, bullets: [] };
+function parseExperienceDescription(description?: LexicalRichText) {
+  const children = description?.root?.children as LexicalNodeLike[] | undefined;
+  if (!children || !Array.isArray(children)) {
+    return { summary: null, bullets: [] as string[] };
   }
 
   let summary: string | null = null;
   const bullets: string[] = [];
 
-  for (const block of description) {
-    if (block._type !== "block" || !block.children) continue;
+  for (const node of children) {
+    if (node.type === "list" && Array.isArray(node.children)) {
+      for (const item of node.children) {
+        const text = extractLexicalText(item).trim();
+        if (text && text.toLowerCase() !== "key contributions:" && text.toLowerCase() !== "key contributions") {
+          bullets.push(text);
+        }
+      }
+      continue;
+    }
 
-    const text = block.children
-      .map((c) => c.text || "")
-      .join("")
-      .trim();
-
+    const text = extractLexicalText(node).trim();
     if (!text) continue;
 
     const lower = text.toLowerCase();
@@ -110,9 +118,7 @@ function parseExperienceDescription(description?: PortableTextBlockLike[]) {
       continue;
     }
 
-    if (block.listItem === "bullet" || block.listItem === "number") {
-      bullets.push(text);
-    } else if (!summary) {
+    if (!summary) {
       summary = text;
     } else {
       bullets.push(text);
@@ -123,7 +129,7 @@ function parseExperienceDescription(description?: PortableTextBlockLike[]) {
 }
 
 interface ExperienceSectionProps {
-  experiences?: Experience[];
+  experiences?: PortfolioExperience[];
 }
 
 export default function ExperienceSection({

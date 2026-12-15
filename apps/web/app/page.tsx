@@ -11,7 +11,7 @@ import {
   getAllProjects,
   getAllTechnologies,
   getResume,
-} from "sanity-lib";
+} from "@/lib/cms";
 
 export const revalidate = 3600;
 

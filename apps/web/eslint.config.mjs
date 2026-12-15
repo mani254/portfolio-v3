@@ -1,3 +1,3 @@
-import next from "eslint-config/next";
+import rootConfig from "../../eslint.config.mjs";
 
-export default next;
+export default rootConfig;

@@ -13,6 +13,12 @@ interface ProjectsGridProps {
 }
 
 export default function ProjectsGrid({ projects }: ProjectsGridProps) {
+  if (!projects || projects.length === 0) return null;
+
+  return <ProjectsGridContent projects={projects} />;
+}
+
+function ProjectsGridContent({ projects }: ProjectsGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const leftProjects = projects.filter((_, i) => i % 2 === 0);
@@ -31,8 +37,6 @@ export default function ProjectsGrid({ projects }: ProjectsGridProps) {
 
   const yLeft = useTransform(smoothProgress, [0, 1], [0, -30]);
   const yRight = useTransform(smoothProgress, [0, 1], [40, -65]);
-
-  if (!projects || projects.length === 0) return null;
 
   return (
     <div ref={containerRef} className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 py-8">

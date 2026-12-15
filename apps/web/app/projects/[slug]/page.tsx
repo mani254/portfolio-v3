@@ -1,7 +1,7 @@
 import SmoothScroll from "@/components/common/SmoothScroll";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAllProjects, getProjectBySlug } from "sanity-lib";
+import { getAllProjects, getProjectBySlug } from "@/lib/cms";
 import ProjectDetailsClient from "./ProjectDetailsClient";
 
 

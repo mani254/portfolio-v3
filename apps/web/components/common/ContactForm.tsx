@@ -15,7 +15,7 @@ import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import PhoneInput, { Value } from "react-phone-number-input";
 import "react-phone-number-input/style.css";
-import { toast } from "sonner";
+import { notify } from "@org/ui";
 import * as z from "zod";
 
 const TOPICS = [
@@ -80,11 +80,11 @@ export function ContactForm() {
         throw new Error("Failed to send message");
       }
 
-      toast.success("Message sent successfully! I'll get back to you soon.");
+      notify.success("Message sent!", "I'll get back to you soon.");
       form.reset();
     } catch (error) {
       console.error("Error submitting form:", error);
-      toast.error("Something went wrong. Please try again later.");
+      notify.error("Failed to send", "Something went wrong. Please try again later.");
     } finally {
       setIsSubmitting(false);
     }

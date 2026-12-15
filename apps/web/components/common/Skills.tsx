@@ -4,7 +4,7 @@ import { TECH_CATEGORIES } from "@/lib/consts";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React, { useEffect, useRef } from "react";
-import { Technology } from "sanity-lib";
+import type { PortfolioTechnology } from "@/lib/cms";
 import SectionHeader, { HighlightPill } from "./SectionHeader";
 import { TechIcon } from "./TechIcon";
 
@@ -13,14 +13,14 @@ if (typeof window !== "undefined") {
 }
 
 interface SkillsProps {
-  technologies?: Technology[];
+  technologies?: PortfolioTechnology[];
 }
 
 export default function Skills({ technologies = [] }: SkillsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const groupedTech = technologies.reduce(
-    (acc: Record<string, Technology[]>, tech) => {
+    (acc: Record<string, PortfolioTechnology[]>, tech) => {
       const category = tech.category?.trim() || "Other";
       if (!acc[category]) acc[category] = [];
       acc[category].push(tech);

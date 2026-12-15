@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { getEnvConfig } from '../config/env.config';
 
@@ -81,8 +81,13 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({
     };
   }, [url, token]);
 
+  const value = useMemo(
+    () => ({ socket, isConnected }),
+    [socket, isConnected],
+  );
+
   return (
-    <SocketContext.Provider value={{ socket, isConnected }}>
+    <SocketContext.Provider value={value}>
       {children}
     </SocketContext.Provider>
   );

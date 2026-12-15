@@ -74,6 +74,10 @@ export interface Config {
     tags: Tag;
     courses: Course;
     articles: Article;
+    projects: Project;
+    technologies: Technology;
+    experience: Experience;
+    education: Education;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +92,10 @@ export interface Config {
     tags: TagsSelect<false> | TagsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    technologies: TechnologiesSelect<false> | TechnologiesSelect<true>;
+    experience: ExperienceSelect<false> | ExperienceSelect<true>;
+    education: EducationSelect<false> | EducationSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -99,9 +107,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    resume: Resume;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    resume: ResumeSelect<false> | ResumeSelect<true>;
   };
   locale: null;
   widgets: {
@@ -247,12 +257,22 @@ export interface Media {
   /**
    * Helps organize media library assets by purpose.
    */
-  mediaCategory?: ('article_cover' | 'content_image' | 'course_cover' | 'avatar' | 'general') | null;
+  mediaCategory?:
+    | (
+        | 'article_cover'
+        | 'content_image'
+        | 'course_cover'
+        | 'avatar'
+        | 'project_image'
+        | 'logo'
+        | 'resume_pdf'
+        | 'general'
+      )
+    | null;
   /**
    * Automatically recorded CMS account that uploaded this asset.
    */
   uploadedBy?: (string | null) | User;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -745,6 +765,259 @@ export interface Article {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: string;
+  /**
+   * The name of the project.
+   */
+  title: string;
+  /**
+   * Auto-generated from title if left empty. URL-safe identifier.
+   */
+  slug: string;
+  /**
+   * Lower numbers appear first (1 = top).
+   */
+  priority?: number | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  liveUrl?: string | null;
+  githubUrl?: string | null;
+  /**
+   * Short summary of the project.
+   */
+  overview?: string | null;
+  /**
+   * Referenced technologies used in this project.
+   */
+  toolsAndLanguages?: (string | Technology)[] | null;
+  mainImage: string | Media;
+  additionalImage1?: (string | null) | Media;
+  additionalImage2?: (string | null) | Media;
+  /**
+   * Detailed project breakdown and architecture.
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Developer role and responsibilities in the project.
+   */
+  roleDescription?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  keyFeatures?:
+    | {
+        question: string;
+        answer?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        id?: string | null;
+      }[]
+    | null;
+  challengesAndLearnings?:
+    | {
+        question: string;
+        answer?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        id?: string | null;
+      }[]
+    | null;
+  techStackDetails?:
+    | {
+        title: string;
+        description: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Manage search engine metadata and social preview appearance.
+   */
+  seo?: {
+    /**
+     * Recommended: 50–60 characters (max 70).
+     */
+    metaTitle?: string | null;
+    /**
+     * Recommended: 120–160 characters for optimal search snippet display.
+     */
+    metaDescription?: string | null;
+    /**
+     * Optimal dimensions: 1200x630 (1.91:1) or 1200x675 (16:9).
+     */
+    ogImage?: (string | null) | Media;
+    /**
+     * Optional override for the canonical URL if republished from another source.
+     */
+    canonicalUrl?: string | null;
+    /**
+     * Instruct search crawlers NOT to index this page in search results.
+     */
+    noIndex?: boolean | null;
+    /**
+     * Instruct search crawlers NOT to follow hyperlinks on this page.
+     */
+    noFollow?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "technologies".
+ */
+export interface Technology {
+  id: string;
+  /**
+   * The name of the tool, language, or framework.
+   */
+  title: string;
+  image: string | Media;
+  /**
+   * A small description of this technology.
+   */
+  description?: string | null;
+  /**
+   * The category of this technology.
+   */
+  category?: ('Languages' | 'Frameworks & Libraries' | 'Databases & Tools' | 'Other') | null;
+  /**
+   * If true, this logo will be inverted in dark mode.
+   */
+  isBlack?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "experience".
+ */
+export interface Experience {
+  id: string;
+  companyName: string;
+  designation: string;
+  logo: string | Media;
+  /**
+   * City, State or Remote
+   */
+  location: string;
+  employmentType?: ('Full-time' | 'Part-time' | 'Contract' | 'Freelance' | 'Internship') | null;
+  startDate: string;
+  /**
+   * Leave blank if currently working here.
+   */
+  endDate?: string | null;
+  /**
+   * Responsibilities and achievements.
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "education".
+ */
+export interface Education {
+  id: string;
+  university: string;
+  course: string;
+  stream?: string | null;
+  percentage?: string | null;
+  iconImage: string | Media;
+  startDate: string;
+  /**
+   * Leave blank if currently pursuing.
+   */
+  endDate?: string | null;
+  /**
+   * Additional details about the education.
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -794,6 +1067,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles';
         value: string | Article;
+      } | null)
+    | ({
+        relationTo: 'projects';
+        value: string | Project;
+      } | null)
+    | ({
+        relationTo: 'technologies';
+        value: string | Technology;
+      } | null)
+    | ({
+        relationTo: 'experience';
+        value: string | Experience;
+      } | null)
+    | ({
+        relationTo: 'education';
+        value: string | Education;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -874,7 +1163,6 @@ export interface MediaSelect<T extends boolean = true> {
   caption?: T;
   mediaCategory?: T;
   uploadedBy?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1197,6 +1485,104 @@ export interface ArticlesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  priority?: T;
+  startDate?: T;
+  endDate?: T;
+  liveUrl?: T;
+  githubUrl?: T;
+  overview?: T;
+  toolsAndLanguages?: T;
+  mainImage?: T;
+  additionalImage1?: T;
+  additionalImage2?: T;
+  description?: T;
+  roleDescription?: T;
+  keyFeatures?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  challengesAndLearnings?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  techStackDetails?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        ogImage?: T;
+        canonicalUrl?: T;
+        noIndex?: T;
+        noFollow?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "technologies_select".
+ */
+export interface TechnologiesSelect<T extends boolean = true> {
+  title?: T;
+  image?: T;
+  description?: T;
+  category?: T;
+  isBlack?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "experience_select".
+ */
+export interface ExperienceSelect<T extends boolean = true> {
+  companyName?: T;
+  designation?: T;
+  logo?: T;
+  location?: T;
+  employmentType?: T;
+  startDate?: T;
+  endDate?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "education_select".
+ */
+export interface EducationSelect<T extends boolean = true> {
+  university?: T;
+  course?: T;
+  stream?: T;
+  percentage?: T;
+  iconImage?: T;
+  startDate?: T;
+  endDate?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1293,6 +1679,20 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resume".
+ */
+export interface Resume {
+  id: string;
+  title?: string | null;
+  /**
+   * Upload a PDF resume file (stored via Media library / Cloudflare R2).
+   */
+  resumePdf?: (string | null) | Media;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -1321,6 +1721,17 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         noIndex?: T;
         noFollow?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resume_select".
+ */
+export interface ResumeSelect<T extends boolean = true> {
+  title?: T;
+  resumePdf?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

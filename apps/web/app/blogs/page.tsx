@@ -2,13 +2,14 @@ import BlogCard from "@/components/blogs/BlogCard";
 import BlogFilters from "@/components/blogs/BlogFilters";
 import Pagination from "@/components/blogs/Pagination";
 import SmoothScroll from "@/components/common/SmoothScroll";
-import { getBlogCategories, getPaginatedBlogs } from "sanity-lib";
+import { getBlogCategories, getPaginatedBlogs } from "@/lib/cms";
 
 export const revalidate = 60;
 
 export const metadata = {
   title: "Blog",
-  description: "Thoughts on software engineering, architecture, and the craft of building.",
+  description:
+    "Thoughts on software engineering, architecture, and the craft of building.",
 };
 
 interface BlogsPageProps {
@@ -21,7 +22,7 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
   const category = resolvedSearchParams.category || "";
   const limit = 6;
 
-  const [{ blogs, total }, categories] = await Promise.all([
+  const [{ articles, total }, categories] = await Promise.all([
     getPaginatedBlogs(page, limit, category),
     getBlogCategories(),
   ]);
@@ -53,11 +54,11 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
             </div>
 
             <div className="flex-1 flex flex-col min-h-[50vh]">
-              {blogs.length > 0 ? (
+              {articles.length > 0 ? (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-                    {blogs.map((blog) => (
-                      <BlogCard key={blog.id} blog={blog} />
+                    {articles.map((article) => (
+                      <BlogCard key={article.id} article={article} />
                     ))}
                   </div>
 

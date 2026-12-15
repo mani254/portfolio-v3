@@ -2,12 +2,12 @@ import GithubIcon from '@/public/images/github.png'
 import { ExternalLink } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Project } from 'sanity-lib'
+import type { PortfolioProject } from '@/lib/cms'
 import TechPill from '../common/TechPill'
 import { Button } from '../ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip'
 
-const HeaderSection = ({ project }: { project: Project }) => {
+const HeaderSection = ({ project }: { project: PortfolioProject }) => {
   return (
     <section id="overview" className="scroll-mt-24 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

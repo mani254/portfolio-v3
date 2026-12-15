@@ -1,16 +1,15 @@
 "use client";
 
-import CommonPortableTextComponent from "@/components/common/PortableTextComponent";
+import { RichTextContent } from "@/components/common/RichTextContent";
 import SparkleIcon from "@/components/common/SparkleIcon";
 import HeaderSection from "@/components/projects/HeaderSection";
-import KeyFeatureItem, { FaqPortableTextComponents } from "@/components/projects/KeyFeatureItem";
+import KeyFeatureItem from "@/components/projects/KeyFeatureItem";
 import { Accordion } from "@/components/ui/accordion";
-import { PortableText } from "@portabletext/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Project } from "sanity-lib";
+import type { PortfolioProject } from "@/lib/cms";
 import ProjectCarousel from "./ProjectCarousel";
 
 interface Section {
@@ -23,17 +22,20 @@ export default function ProjectDetailsClient({
   project,
   nextProjects = [],
 }: {
-  project: Project;
-  nextProjects?: Project[];
+  project: PortfolioProject;
+  nextProjects?: PortfolioProject[];
 }) {
   const [activeSection, setActiveSection] = useState<string>("overview");
+
+  const hasRichText = (val?: { root?: { children?: unknown[] } } | null) =>
+    Boolean(val?.root?.children?.length);
 
   const sections: Section[] = [
     { id: "overview", label: "Overview", condition: true },
     { id: "screenshots", label: "Screenshots", condition: !!(project.mainImage || project.additionalImage1 || project.additionalImage2) },
     { id: "key-features", label: "Key Features", condition: !!project.keyFeatures && project.keyFeatures.length > 0 },
-    { id: "role", label: "Role & Responsibilities", condition: !!project.roleDescription && project.roleDescription.length > 0 },
-    { id: "description", label: "Description", condition: !!project.description && project.description.length > 0 },
+    { id: "role", label: "Role & Responsibilities", condition: hasRichText(project.roleDescription) },
+    { id: "description", label: "Description", condition: hasRichText(project.description) },
     { id: "tech-stack", label: "Tech Stack Detail", condition: !!project.techStackDetails && project.techStackDetails.length > 0 },
     { id: "challenges-learnings", label: "Challenges & Learnings", condition: !!project.challengesAndLearnings && project.challengesAndLearnings.length > 0 },
   ];
@@ -100,26 +102,28 @@ export default function ProjectDetailsClient({
           )}
 
           {/* Section 4: Role Description */}
-          {project.roleDescription && project.roleDescription.length > 0 && (
+          {hasRichText(project.roleDescription) && (
             <section id="role" className="scroll-mt-24 space-y-3">
               <h2 className="text-lg sm:text-xl font-bold font-heading text-foreground tracking-tight">
                 Role & Responsibilities
               </h2>
-              <div className="max-w-none text-foreground text-xs sm:text-sm leading-relaxed">
-                <PortableText components={CommonPortableTextComponent} value={project.roleDescription} />
-              </div>
+              <RichTextContent
+                value={project.roleDescription}
+                className="max-w-none text-foreground text-xs sm:text-sm leading-relaxed"
+              />
             </section>
           )}
 
           {/* Section 5: Description */}
-          {project.description && project.description.length > 0 && (
+          {hasRichText(project.description) && (
             <section id="description" className="scroll-mt-24 space-y-3">
               <h2 className="text-lg sm:text-xl font-bold font-heading text-foreground tracking-tight">
                 Detailed Description
               </h2>
-              <div className="max-w-none text-foreground text-xs sm:text-sm leading-relaxed">
-                <PortableText components={CommonPortableTextComponent} value={project.description} />
-              </div>
+              <RichTextContent
+                value={project.description}
+                className="max-w-none text-foreground text-xs sm:text-sm leading-relaxed"
+              />
             </section>
           )}
 
@@ -154,7 +158,7 @@ export default function ProjectDetailsClient({
                       <h4 className="font-semibold text-foreground">{item.question}</h4>
                     </div>
                     <div className="text-muted-foreground ml-5 leading-relaxed">
-                      <PortableText components={FaqPortableTextComponents} value={item.answer} />
+                      <RichTextContent value={item.answer} />
                     </div>
                   </div>
                 ))}

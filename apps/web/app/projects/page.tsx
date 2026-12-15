@@ -1,7 +1,7 @@
 import SmoothScroll from "@/components/common/SmoothScroll";
 import MobileProjects from "@/components/projects/MobileProjects";
 import ProjectsViewContainer from "@/components/projects/ProjectsViewContainer";
-import { getAllProjects } from "sanity-lib";
+import { getAllProjects, type LexicalRichText } from "@/lib/cms";
 
 export const revalidate = 3600;
 
@@ -19,7 +19,7 @@ export interface Technology {
 
 export interface ProjectFeature {
   question: string;
-  answer?: unknown[];
+  answer?: LexicalRichText;
 }
 
 export interface FormatedProject {

@@ -1,11 +1,11 @@
 import { MetadataRoute } from "next";
-import { getAllProjects, getAllBlogs } from "sanity-lib";
+import { getAllProjects, getAllPublishedBlogs } from "@/lib/cms";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.NEXT_PUBLIC_BASE_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:1234")
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
   ).replace(/\/$/, "");
 
   // Core static routes
@@ -39,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [projects, blogs] = await Promise.all([
       getAllProjects().catch(() => []),
-      getAllBlogs().catch(() => []),
+      getAllPublishedBlogs().catch(() => []),
     ]);
 
     const projectRoutes: MetadataRoute.Sitemap = projects

@@ -81,3 +81,10 @@ export async function disconnectDatabase(): Promise<void> {
   isConnected = false;
   console.log('[DAL] MongoDB disconnected gracefully');
 }
+
+/**
+ * Returns the shared Mongoose connection managed by connectDatabase().
+ */
+export function getDatabaseConnection(): mongoose.Connection {
+  return mongoose.connection;
+}

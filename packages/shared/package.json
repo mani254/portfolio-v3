@@ -24,6 +24,7 @@
   "scripts": {
     "build": "tsc --build tsconfig.lib.json",
     "clean": "node -e \"['dist','node_modules'].forEach(d=>{try{require('fs').rmSync(d,{recursive:true,force:true})}catch(e){}})\"",
+    "lint": "eslint src",
     "typecheck": "tsc --noEmit -p tsconfig.lib.json"
   },
   "dependencies": {

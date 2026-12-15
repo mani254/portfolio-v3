@@ -45,6 +45,16 @@ const sendMail = async ({ to, subject, html }: SendMailParams) => {
   }
 };
 
+const escapeHtml = (value?: string): string => {
+  if (!value) return 'Not provided';
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
 const generateContactFormHtml = ({
   name,
   phoneNo,
@@ -61,19 +71,20 @@ const generateContactFormHtml = ({
       New Portfolio Contact Submission
     </div>
     <div style="font-size: 16px; line-height: 1.6; color: #555;">
-      <p><strong>Name:</strong> ${name || "Not provided"}</p>
-      <p><strong>Phone:</strong> ${phoneNo || "Not provided"}</p>
-      <p><strong>Email:</strong> ${email || "Not provided"}</p>
-      <p><strong>Topic:</strong> ${topic || service || "Not provided"}</p>
-      <p><strong>Company / Team:</strong> ${company || "Not provided"}</p>
-      <p><strong>Country:</strong> ${country || "Not provided"}</p>
-      <p><strong>Message:</strong> ${message || description || "Not provided"}</p>
+      <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(phoneNo)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+      <p><strong>Topic:</strong> ${escapeHtml(topic || service)}</p>
+      <p><strong>Company / Team:</strong> ${escapeHtml(company)}</p>
+      <p><strong>Country:</strong> ${escapeHtml(country)}</p>
+      <p><strong>Message:</strong> ${escapeHtml(message || description)}</p>
     </div>
   </div>`;
 };
 
 export async function POST(req: NextRequest) {
   try {
+    const body = (await req.json()) as ContactFormPayload;
     const {
       name,
       phoneNo,
@@ -84,7 +95,21 @@ export async function POST(req: NextRequest) {
       company,
       service,
       description,
-    } = await req.json();
+    } = body;
+
+    if (!name?.trim() || !email?.trim() || !(message?.trim() || description?.trim())) {
+      return NextResponse.json(
+        { error: 'Name, email, and message are required.' },
+        { status: 400 },
+      );
+    }
+
+    if (!process.env.NODEMAILER_EMAIL || !process.env.NODEMAILER_PASSWORD) {
+      return NextResponse.json(
+        { error: 'Contact mail service is not configured.' },
+        { status: 503 },
+      );
+    }
 
     const template = generateContactFormHtml({
       name,

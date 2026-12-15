@@ -14,17 +14,24 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.js', 'scripts/**/*.mjs'],
+    files: [
+      'scripts/**/*.js',
+      'scripts/**/*.mjs',
+      'tools/**/*.js',
+      'tools/**/*.mjs',
+    ],
     languageOptions: {
       globals: {
         process: 'readonly',
         console: 'readonly',
+        URL: 'readonly',
       },
     },
   },
   {
     ignores: [
       '**/dist/**',
+      '**/.next/**',
       '**/node_modules/**',
       '**/.tsbuildinfo/**',
       '**/build/**',

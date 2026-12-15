@@ -1,6 +1,7 @@
 'use client';
 
-// HTTP & Errors
+// Config & HTTP & Errors
+export * from './config/env.config';
 export * from './http/api-client';
 export * from './http/api-error';
 

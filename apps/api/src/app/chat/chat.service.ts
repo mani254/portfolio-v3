@@ -1,0 +1,202 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
+import {
+  ChatRepository,
+  MessageRepository,
+  toChatDto,
+  toMessageDto,
+} from '@org/dal';
+import type {
+  ChatDto,
+  ChatMessagesPage,
+  CreateMessageInput,
+  MessageDto,
+} from '@org/shared';
+import type { Redis } from 'ioredis';
+import { REDIS_CLIENT } from '../redis/redis.constants';
+
+const WINDOW_SEC = 60;
+const DAILY_WINDOW_SEC = 24 * 60 * 60;
+const AI_LOCK_KEY = (chatId: string) => `ai:lock:${chatId}`;
+const CHAT_HISTORY_KEY = (chatId: string) => `chat:history:${chatId}`;
+
+export type RateLimitResult =
+  | { allowed: true; remaining: number }
+  | { allowed: false; retryAfterSec: number };
+
+@Injectable()
+export class ChatService {
+  private readonly logger = new Logger(ChatService.name);
+
+  constructor(
+    private readonly chatRepository: ChatRepository,
+    private readonly messageRepository: MessageRepository,
+    @Inject(REDIS_CLIENT) private readonly redis: Redis,
+  ) {}
+
+  async getSessionChats(sessionId: string): Promise<ChatDto[]> {
+    if (!sessionId?.trim()) {
+      throw new BadRequestException('sessionId is required');
+    }
+    const entities = await this.chatRepository.findBySessionId(sessionId);
+    return entities.map(toChatDto);
+  }
+
+  async getChatMessages(
+    chatId: string,
+    cursor?: string,
+    limit = 50,
+  ): Promise<ChatMessagesPage> {
+    const { messages, nextCursor } = await this.messageRepository.findByChatId(
+      chatId,
+      { cursor, limit },
+    );
+    return {
+      messages: messages.map(toMessageDto),
+      nextCursor,
+    };
+  }
+
+  async findOrCreateAiChat(
+    sessionId: string,
+    userId?: string,
+  ): Promise<ChatDto> {
+    const chat = await this.chatRepository.findOrCreateAiChat(
+      sessionId,
+      userId,
+    );
+    return toChatDto(chat);
+  }
+
+  async findChatByIdAndSession(
+    chatId: string,
+    sessionId: string,
+  ): Promise<ChatDto | null> {
+    const chat = await this.chatRepository.findByIdAndSession(chatId, sessionId);
+    return chat ? toChatDto(chat) : null;
+  }
+
+  async clearChat(chatId: string, sessionId: string): Promise<boolean> {
+    const chat = await this.chatRepository.findByIdAndSession(chatId, sessionId);
+    if (!chat) return false;
+
+    await this.messageRepository.deleteByChatId(chatId);
+    await this.chatRepository.resetChatCounters(chatId);
+
+    if (this.redis.status === 'ready') {
+      await this.redis.del(CHAT_HISTORY_KEY(chatId));
+    }
+
+    return true;
+  }
+
+  async persistMessage(input: CreateMessageInput): Promise<MessageDto> {
+    const entity = await this.messageRepository.create(input);
+    const dto = toMessageDto(entity);
+
+    if (
+      this.redis.status === 'ready' &&
+      (input.role === 'user' || input.role === 'assistant')
+    ) {
+      this.redis
+        .rpush(
+          CHAT_HISTORY_KEY(input.chatId),
+          JSON.stringify({ role: input.role, content: input.content }),
+        )
+        .then(() => this.redis.ltrim(CHAT_HISTORY_KEY(input.chatId), -20, -1))
+        .then(() => this.redis.expire(CHAT_HISTORY_KEY(input.chatId), 3600))
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          this.logger.warn(`Failed to cache chat history: ${msg}`);
+        });
+    }
+
+    return dto;
+  }
+
+  async checkBurstRateLimit(
+    sessionId: string,
+    maxPerWindow = 20,
+  ): Promise<RateLimitResult> {
+    if (this.redis.status !== 'ready') {
+      return { allowed: true, remaining: maxPerWindow };
+    }
+
+    const window = Math.floor(Date.now() / (WINDOW_SEC * 1000));
+    const key = `rate:${sessionId}:${window}`;
+
+    const pipeline = this.redis.pipeline();
+    pipeline.incr(key);
+    pipeline.ttl(key);
+    const results = await pipeline.exec();
+
+    const count = (results?.[0]?.[1] as number) ?? 1;
+    const ttl = (results?.[1]?.[1] as number) ?? -1;
+
+    if (count === 1 || ttl === -1) {
+      await this.redis.expire(key, WINDOW_SEC + 5);
+    }
+
+    if (count > maxPerWindow) {
+      return {
+        allowed: false,
+        retryAfterSec: WINDOW_SEC - (Date.now() % (WINDOW_SEC * 1000)) / 1000,
+      };
+    }
+
+    return { allowed: true, remaining: maxPerWindow - count };
+  }
+
+  async checkDailyAiLimit(
+    sessionId: string,
+    maxPerDay = 50,
+  ): Promise<RateLimitResult> {
+    if (this.redis.status !== 'ready') {
+      return { allowed: true, remaining: maxPerDay };
+    }
+
+    const day = Math.floor(Date.now() / (DAILY_WINDOW_SEC * 1000));
+    const key = `daily_rate:${sessionId}:${day}`;
+
+    const pipeline = this.redis.pipeline();
+    pipeline.incr(key);
+    pipeline.ttl(key);
+    const results = await pipeline.exec();
+
+    const count = (results?.[0]?.[1] as number) ?? 1;
+    const ttl = (results?.[1]?.[1] as number) ?? -1;
+
+    if (count === 1 || ttl === -1) {
+      await this.redis.expire(key, DAILY_WINDOW_SEC + 60);
+    }
+
+    if (count > maxPerDay) {
+      return {
+        allowed: false,
+        retryAfterSec:
+          DAILY_WINDOW_SEC - (Date.now() % (DAILY_WINDOW_SEC * 1000)) / 1000,
+      };
+    }
+
+    return { allowed: true, remaining: maxPerDay - count };
+  }
+
+  async acquireAiLock(chatId: string): Promise<boolean> {
+    if (this.redis.status !== 'ready') {
+      return true;
+    }
+    const lock = await this.redis.set(AI_LOCK_KEY(chatId), '1', 'EX', 60, 'NX');
+    return lock === 'OK';
+  }
+
+  async releaseAiLock(chatId: string): Promise<void> {
+    if (this.redis.status !== 'ready') {
+      return;
+    }
+    await this.redis.del(AI_LOCK_KEY(chatId));
+  }
+}

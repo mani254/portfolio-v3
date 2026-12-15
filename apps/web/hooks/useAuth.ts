@@ -1,18 +1,21 @@
-import { useUserStore } from '@/store/userStore';
-import { useAuthStore } from '@/store/authStore';
+'use client';
+
+import {
+  useAuth as useSdkAuth,
+  useCurrentUser,
+  useLogout,
+} from '@org/internal-sdk';
 
 export function useAuth() {
-    const user = useUserStore(state => state.user);
-    const isLoading = useUserStore(state => state.isLoading);
-    const fetchMe = useUserStore(state => state.fetchMe);
-    
-    const actions = useAuthStore();
+  const { isAuthenticated, isInitialized } = useSdkAuth();
+  const { data: user, isLoading, refetch } = useCurrentUser();
+  const logoutMutation = useLogout();
 
-    return {
-        user,
-        isLoading,
-        isAuth: !!user,
-        fetchMe,
-        ...actions,
-    };
+  return {
+    user: user ?? null,
+    isLoading: isLoading || !isInitialized,
+    isAuth: isAuthenticated && Boolean(user),
+    fetchMe: refetch,
+    logout: () => logoutMutation.mutateAsync(),
+  };
 }

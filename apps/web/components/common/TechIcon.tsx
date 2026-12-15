@@ -8,7 +8,7 @@ interface TechIconProps {
 }
 
 export function TechIcon({ name, image, className = "w-4 h-4" }: TechIconProps) {
-  // If a valid custom image URL is provided from Sanity, use Next.js Image
+  // If a valid custom image URL is provided from CMS, use Next.js Image
   if (image && image.startsWith("http")) {
     return (
       <div className={`relative shrink-0 ${className}`}>

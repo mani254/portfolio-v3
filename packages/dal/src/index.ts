@@ -12,6 +12,7 @@ export {
   connectDatabase,
   DB_COLLECTIONS,
   disconnectDatabase,
+  getDatabaseConnection,
 } from './connection/index.js';
 export type { DbCollection } from './connection/index.js';
 

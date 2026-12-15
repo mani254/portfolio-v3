@@ -16,9 +16,18 @@ interface FeaturedWorkSectionProps {
 export default function FeaturedWorkSection({
   projects = [],
 }: FeaturedWorkSectionProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
   const featured = projects.slice(0, 4);
+  if (featured.length === 0) return null;
+
+  return <FeaturedWorkSectionContent featured={featured} />;
+}
+
+function FeaturedWorkSectionContent({
+  featured,
+}: {
+  featured: FormatedProject[];
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const leftProjects = featured.filter((_, i) => i % 2 === 0);
   const rightProjects = featured.filter((_, i) => i % 2 === 1);
@@ -36,8 +45,6 @@ export default function FeaturedWorkSection({
 
   const yLeft = useTransform(smoothProgress, [0, 1], [0, -25]);
   const yRight = useTransform(smoothProgress, [0, 1], [40, -60]);
-
-  if (featured.length === 0) return null;
 
   return (
     <section id="work" ref={containerRef} className="unique-section">

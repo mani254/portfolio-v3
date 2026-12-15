@@ -1,11 +1,10 @@
 import { AuthModal } from "@/components/auth/auth-modal";
-import { AuthHydrator } from "@/components/auth/AuthHydrator";
 import ChatWidget from "@/components/chat/ChatWidget";
 import Cursor from "@/components/common/Cursor";
 import Footer from "@/components/common/Footer";
 import MobileNav from "@/components/common/MobileNav";
 import Sidebar from "@/components/common/Sidebar";
-import { Toaster } from "@/components/ui/sonner";
+import { Providers } from "@/components/providers";
 import type { Metadata } from "next";
 import { Geist, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -27,7 +26,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:1234"
+    process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
   ),
   title: {
     default: "Sai Manikanta — Full-Stack & Systems Engineer",
@@ -88,9 +87,13 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="antialiased w-full overflow-x-hidden bg-background text-foreground">
-        {/* Custom cursor */}
-        <Cursor />
+      <body
+        suppressHydrationWarning
+        className="antialiased w-full overflow-x-hidden bg-background text-foreground"
+      >
+        <Providers>
+          {/* Custom cursor */}
+          <Cursor />
 
         {/* Desktop sidebar (fixed, 240px wide) */}
         <Sidebar />
@@ -114,11 +117,10 @@ export default function RootLayout({
           <Footer />
         </div>
 
-        {/* Global overlays */}
-        <ChatWidget />
-        <AuthHydrator />
-        <AuthModal />
-        <Toaster />
+          {/* Global overlays */}
+          <ChatWidget />
+          <AuthModal />
+        </Providers>
       </body>
     </html>
   );

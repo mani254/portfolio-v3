@@ -4,7 +4,9 @@
   "files": [],
   "references": [
     { "path": "./packages/shared" },
-    { "path": "./packages/dal" }
+    { "path": "./packages/dal" },
+    { "path": "./apps/api" },
+    { "path": "./apps/web" }
   ],
   "compilerOptions": {}
 }

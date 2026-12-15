@@ -4,7 +4,7 @@ import { useChat } from '@/hooks/useChat';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import { Send, Trash2, Wifi, WifiOff, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ChatMessageBubble from './ChatMessage';
 
 // Greeting message shown before user types
@@ -14,7 +14,7 @@ const GREETING: import('@/hooks/useChat').ChatMessage = {
   content: '👋 Hi! I\'m here to assist you. Feel free to ask me anything about the portfolio, projects, or just say hello!',
   contentType: 'text',
   status: 'delivered',
-  createdAt: new Date().toISOString(),
+  createdAt: '',
 };
 
 interface ChatPanelProps {
@@ -68,8 +68,8 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
     ta.style.height = `${Math.min(ta.scrollHeight, 120)}px`;
   };
 
-  // Combine greeting + real messages
-  const allMessages = [GREETING, ...messages];
+  // Combine greeting + real messages without reallocating on keystrokes
+  const allMessages = useMemo(() => [GREETING, ...messages], [messages]);
 
   return (
     <>

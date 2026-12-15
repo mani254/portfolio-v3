@@ -1,14 +1,17 @@
 "use client";
 
+import type { BlogCategoryItem } from "@/lib/cms";
 import Link from "next/link";
-import { type BlogCategory } from "sanity-lib";
 
 interface BlogFiltersProps {
-  categories: BlogCategory[];
+  categories: BlogCategoryItem[];
   currentCategory: string;
 }
 
-export default function BlogFilters({ categories, currentCategory }: BlogFiltersProps) {
+export default function BlogFilters({
+  categories,
+  currentCategory,
+}: BlogFiltersProps) {
   return (
     <div className="sticky top-24 bg-card/75 border border-border/80 rounded-2xl p-6">
       <h3 className="font-heading text-base font-semibold text-foreground mb-4">
@@ -28,12 +31,14 @@ export default function BlogFilters({ categories, currentCategory }: BlogFilters
         </Link>
 
         {categories.map((cat) => {
-          const isActive = currentCategory === cat.title;
+          const isActive =
+            currentCategory.toLowerCase() === cat.slug.toLowerCase() ||
+            currentCategory.toLowerCase() === cat.title.toLowerCase();
 
           return (
             <Link
               key={cat.id}
-              href={`/blogs?category=${encodeURIComponent(cat.title)}`}
+              href={`/blogs?category=${encodeURIComponent(cat.slug)}`}
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                 isActive
                   ? "bg-primary text-primary-foreground"

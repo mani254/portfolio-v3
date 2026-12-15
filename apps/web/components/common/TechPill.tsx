@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
-import { Technology } from "sanity-lib";
+import type { PortfolioTechnology } from "@/lib/cms";
 import { TechIcon } from "./TechIcon";
 
 const TechPill = ({
   tech,
   className,
 }: {
-  tech: Technology;
+  tech: PortfolioTechnology;
   className?: string;
 }) => {
   return (
