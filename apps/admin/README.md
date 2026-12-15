@@ -40,6 +40,7 @@ apps/admin/src/
 │   └── dashboard-layout.tsx # Persistent sidebar, header, and content viewport
 ├── pages/                 # Admin view destinations
 │   ├── auth/              # Admin login page
+│   ├── chunks/            # Knowledge chunks management
 │   ├── dashboard/         # Metrics overview dashboard
 │   ├── settings/          # System preferences & settings
 │   └── users/             # User directory & permissions

@@ -42,12 +42,15 @@ When adding a new backend feature to your boilerplate, create a feature module u
 ```
 apps/api/src/
 ├── app/                   # Feature domain modules
+│   ├── ai/                # AI & RAG services
 │   ├── auth/              # Better Auth integration, Google OAuth & OTP services
+│   ├── chat/              # Chat endpoints & conversation handling
+│   ├── chunks/            # Knowledge chunks management
+│   ├── health/            # Diagnostic health check endpoints
+│   ├── mail/              # Transactional email service (OTP delivery)
+│   ├── redis/             # Redis client & presence services
 │   ├── user/              # User account & profile management
 │   ├── websocket/         # Real-time WebSocket Gateway & Redis adapter
-│   ├── redis/             # Redis client & presence services
-│   ├── mail/              # Transactional email service (OTP delivery)
-│   ├── health/            # Diagnostic health check endpoints
 │   └── <your-new-module>/ # Future domain modules (e.g. blog, notifications)
 │       ├── <feature>.controller.ts
 │       ├── <feature>.service.ts
