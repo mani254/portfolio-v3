@@ -71,13 +71,13 @@ async function bootstrap(): Promise<void> {
     limits: { fileSize: 50 * 1024 * 1024, files: 10 }, // 50MB per file, max 10 files
   });
 
-  // ── 4.2 Serve /uploads directory as static files ──────────────────────────
-  const uploadsDir = path.join(process.cwd(), 'uploads');
-  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-  await app.register(fastifyStatic as never, {
-    root: uploadsDir,
-    prefix: '/uploads/',
-  });
+  // ── 4.2 Serve /uploads directory as static files (disabled — documents moved to Cloudflare) ──
+  // const uploadsDir = path.join(process.cwd(), 'uploads');
+  // if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+  // await app.register(fastifyStatic as never, {
+  //   root: uploadsDir,
+  //   prefix: '/uploads/',
+  // });
 
   // ── 5. CORS — origin from config, never hardcoded ─────────────────────────
   app.enableCors({
