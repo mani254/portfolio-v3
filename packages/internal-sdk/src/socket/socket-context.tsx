@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { useAuth } from '../auth/hooks/use-auth';
 import { getEnvConfig } from '../config/env.config';
 
 interface SocketContextValue {
@@ -20,10 +21,6 @@ export interface SocketProviderProps {
   token?: string | null;
 }
 
-/**
- * Resolves the backend Socket.IO URL.
- * Defaults cleanly to single source of truth getEnvConfig().socketUrl.
- */
 const resolveSocketUrl = (customUrl?: string): string => {
   const targetUrl = customUrl || getEnvConfig().socketUrl;
   return targetUrl.replace(/\/$/, '');
@@ -32,25 +29,25 @@ const resolveSocketUrl = (customUrl?: string): string => {
 export const SocketProvider: React.FC<SocketProviderProps> = ({
   children,
   url,
-  token,
+  token: propToken,
 }) => {
+  const { token: authToken, isAuthenticated } = useAuth();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
 
-  useEffect(() => {
-    const socketUrl = resolveSocketUrl(url);
-    const authToken = token || localStorage.getItem('auth_token') || '';
+  const effectiveToken = propToken ?? authToken;
 
-    if (!authToken) {
+  useEffect(() => {
+    if (!isAuthenticated && !effectiveToken) {
       setIsConnected(false);
       setSocket(null);
       return;
     }
 
+    const socketUrl = resolveSocketUrl(url);
     const socketInstance = io(socketUrl, {
-      auth: {
-        token: authToken,
-      },
+      auth: effectiveToken ? { token: effectiveToken } : undefined,
+      withCredentials: true,
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,
@@ -79,7 +76,7 @@ export const SocketProvider: React.FC<SocketProviderProps> = ({
       setSocket(null);
       setIsConnected(false);
     };
-  }, [url, token]);
+  }, [url, effectiveToken, isAuthenticated]);
 
   const value = useMemo(
     () => ({ socket, isConnected }),

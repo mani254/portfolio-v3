@@ -2,19 +2,21 @@ import type { Access, Where } from 'payload'
 
 /**
  * Access control function restricting read queries to published content for public visitors.
- * - Administrators and Editors can read all content (including drafts and archived records).
- * - Authors can read all published content plus their own drafts.
- * - Unauthenticated / Public visitors can ONLY read published content.
+ * - Active Administrators and Editors can read all content (including drafts and archived records).
+ * - Active Authors can read all published content plus their own drafts.
+ * - Unauthenticated / Public / Deactivated visitors can ONLY read published content.
  */
 export const publishedOnly: Access = ({ req: { user } }) => {
-  if (user?.role === 'admin' || user?.role === 'editor') {
+  const activeUser = user && user.isActive !== false ? user : null
+
+  if (activeUser?.role === 'admin' || activeUser?.role === 'editor') {
     return true
   }
 
-  // If the user is an author linked to an author profile, allow reading published + their own drafts
-  const authorProfileId = typeof user?.authorProfile === 'object' && user?.authorProfile !== null
-    ? (user.authorProfile as { id: string | number }).id
-    : user?.authorProfile
+  const authorProfileId =
+    typeof activeUser?.authorProfile === 'object' && activeUser?.authorProfile !== null
+      ? (activeUser.authorProfile as { id: string | number }).id
+      : activeUser?.authorProfile
 
   if (authorProfileId) {
     const publishedCondition: Where = {
@@ -33,7 +35,6 @@ export const publishedOnly: Access = ({ req: { user } }) => {
     return query
   }
 
-  // Public / anonymous visitors can only access published documents
   const query: Where = {
     _status: {
       equals: 'published',

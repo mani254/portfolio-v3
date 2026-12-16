@@ -57,43 +57,54 @@ export const validateArticleSectionsAndCover: CollectionBeforeValidateHook = asy
         depth: 0,
       })
 
-      if (mediaDoc) {
-        const width = mediaDoc.width
-        const height = mediaDoc.height
+      if (!mediaDoc) {
+        throw new APIError(
+          'Cover Image Error: Selected cover image could not be found in media library.',
+          400,
+          undefined,
+          true,
+        )
+      }
 
-        if (typeof width === 'number' && typeof height === 'number') {
-          // Verify minimum dimensions (1200 x 675)
-          if (width < 1200 || height < 675) {
-            throw new APIError(
-              `Cover Image Resolution Error: Article cover image must meet the minimum resolution of 1200x675. Uploaded image resolution is ${width}x${height}. Please upload an image with at least 1200px width and 675px height.`,
-              400,
-              undefined,
-              true,
-            )
-          }
+      const width = mediaDoc.width
+      const height = mediaDoc.height
 
-          // Verify 16:9 aspect ratio (1.7777... ± 0.06 tolerance)
-          const ratio = width / height
-          const targetRatio = 16 / 9
-          const tolerance = 0.06
+      if (typeof width === 'number' && typeof height === 'number') {
+        // Verify minimum dimensions (1200 x 675)
+        if (width < 1200 || height < 675) {
+          throw new APIError(
+            `Cover Image Resolution Error: Article cover image must meet the minimum resolution of 1200x675. Uploaded image resolution is ${width}x${height}. Please upload an image with at least 1200px width and 675px height.`,
+            400,
+            undefined,
+            true,
+          )
+        }
 
-          if (Math.abs(ratio - targetRatio) > tolerance) {
-            const formattedRatio = ratio.toFixed(2)
-            throw new APIError(
-              `Cover Image Aspect Ratio Error: Article cover image must adhere to a 16:9 aspect ratio. Selected image dimensions (${width}x${height}) produce a ratio of ${formattedRatio}:1. Please crop or upload a 16:9 widescreen image.`,
-              400,
-              undefined,
-              true,
-            )
-          }
+        // Verify 16:9 aspect ratio (1.7777... ± 0.06 tolerance)
+        const ratio = width / height
+        const targetRatio = 16 / 9
+        const tolerance = 0.06
+
+        if (Math.abs(ratio - targetRatio) > tolerance) {
+          const formattedRatio = ratio.toFixed(2)
+          throw new APIError(
+            `Cover Image Aspect Ratio Error: Article cover image must adhere to a 16:9 aspect ratio. Selected image dimensions (${width}x${height}) produce a ratio of ${formattedRatio}:1. Please crop or upload a 16:9 widescreen image.`,
+            400,
+            undefined,
+            true,
+          )
         }
       }
     } catch (err: unknown) {
       if (err instanceof APIError || (err instanceof Error && err.message.toLowerCase().includes('cover image'))) {
         throw err
       }
-      // If mediaDoc lookup failed, log and proceed
-      req.payload.logger.warn(`[validateArticleSectionsAndCover] Media lookup warning: ${err}`)
+      throw new APIError(
+        'Cover Image Error: Failed to verify the selected cover image.',
+        400,
+        undefined,
+        true,
+      )
     }
   }
 
@@ -120,8 +131,8 @@ export const handleArticlePublishing: CollectionBeforeChangeHook = ({
     data.publishedAt = new Date().toISOString()
   }
 
-  // Content revision tracking
-  if (operation === 'update' && wasAlreadyPublished) {
+  // Content revision tracking — only update when publishing edits to a live article
+  if (operation === 'update' && isPublishing && wasAlreadyPublished) {
     data.lastContentUpdatedAt = new Date().toISOString()
   }
 

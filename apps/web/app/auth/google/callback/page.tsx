@@ -1,7 +1,8 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import { useCurrentUser } from '@org/internal-sdk';
+import { useAuth } from '@org/internal-sdk';
+import { sanitizeRedirectPath } from '@org/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
@@ -11,12 +12,12 @@ function GoogleCallbackContent() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refetch } = useCurrentUser();
+  const { refreshSession } = useAuth();
 
   useEffect(() => {
     const handleCallback = async () => {
       const errorParam = searchParams.get('error');
-      const redirect = searchParams.get('redirect');
+      const redirect = sanitizeRedirectPath(searchParams.get('redirect'));
 
       if (errorParam) {
         setError('Google authentication failed. Please try again.');
@@ -24,15 +25,19 @@ function GoogleCallbackContent() {
       }
 
       try {
-        await refetch();
-        router.replace(redirect || '/');
+        const user = await refreshSession();
+        if (!user) {
+          setError('Unable to verify your Google session. Please try again.');
+          return;
+        }
+        router.replace(redirect);
       } catch {
         setError('Failed to complete Google authentication.');
       }
     };
 
     void handleCallback();
-  }, [searchParams, router, refetch]);
+  }, [searchParams, router, refreshSession]);
 
   return (
     <motion.div

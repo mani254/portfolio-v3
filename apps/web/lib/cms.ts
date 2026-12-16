@@ -225,12 +225,33 @@ function transformEducation(edu: Education): PortfolioEducation {
  * so `@org/content-renderer` works cleanly from `apps/web`.
  */
 function normalizeArticleMedia(article: Article): Article {
+  const prefixUrl = (u?: string | null): string | null | undefined => {
+    if (!u) return u;
+    return u.startsWith("/") ? `${CMS_BASE_URL}${u}` : u;
+  };
+
   const prefixMedia = (m: string | Media | null | undefined): string | Media | null | undefined => {
     if (!m || typeof m === "string") return m;
     const prefixedUrl = resolveCmsMediaUrl(m);
+    const sizes = m.sizes
+      ? {
+          ...m.sizes,
+          thumbnail: m.sizes.thumbnail
+            ? { ...m.sizes.thumbnail, url: prefixUrl(m.sizes.thumbnail.url) }
+            : m.sizes.thumbnail,
+          card: m.sizes.card
+            ? { ...m.sizes.card, url: prefixUrl(m.sizes.card.url) }
+            : m.sizes.card,
+          cover: m.sizes.cover
+            ? { ...m.sizes.cover, url: prefixUrl(m.sizes.cover.url) }
+            : m.sizes.cover,
+        }
+      : m.sizes;
+
     return {
       ...m,
       url: prefixedUrl ?? m.url,
+      sizes,
     };
   };
 
@@ -242,10 +263,40 @@ function normalizeArticleMedia(article: Article): Article {
         } as Author)
       : article.author;
 
+  const normalizedSections = Array.isArray(article.sections)
+    ? article.sections.map((section) => ({
+        ...section,
+        content: Array.isArray(section.content)
+          ? section.content.map((block) => {
+              if (block && typeof block === "object" && block.blockType === "image" && "image" in block) {
+                return {
+                  ...block,
+                  image: prefixMedia(block.image as string | Media | null | undefined),
+                };
+              }
+              return block;
+            })
+          : section.content,
+      }))
+    : article.sections;
+
+  const normalizedRelated = Array.isArray(article.relatedArticles)
+    ? article.relatedArticles.map((rel) =>
+        typeof rel === "object" && rel !== null
+          ? ({
+              ...rel,
+              coverImage: prefixMedia(rel.coverImage),
+            } as Article)
+          : rel
+      )
+    : article.relatedArticles;
+
   return {
     ...article,
     coverImage: prefixMedia(article.coverImage),
     author: normalizedAuthor,
+    sections: normalizedSections as Article["sections"],
+    relatedArticles: normalizedRelated as Article["relatedArticles"],
   };
 }
 

@@ -57,11 +57,17 @@ export class ChunksController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
   async listChunks(
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
     @Query('search') search?: string,
   ): Promise<ChunkListResponse> {
-    return this.chunksService.listChunks(page, limit, search);
+    const parsedPage = page !== undefined ? Number(page) : 1;
+    const parsedLimit = limit !== undefined ? Number(limit) : 20;
+    return this.chunksService.listChunks(
+      Number.isFinite(parsedPage) ? parsedPage : 1,
+      Number.isFinite(parsedLimit) ? parsedLimit : 20,
+      search,
+    );
   }
 
   @Post()

@@ -17,8 +17,16 @@ export const Media: CollectionConfig = {
   access: mediaAccess,
   hooks: mediaHooks,
   upload: {
-    staticDir: path.resolve(dirname, '../../../../public/media'),
+    staticDir: path.resolve(dirname, '../../../public/media'),
     adminThumbnail: 'thumbnail',
+    mimeTypes: [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/avif',
+      'application/pdf',
+    ],
     imageSizes: [
       {
         name: 'thumbnail',

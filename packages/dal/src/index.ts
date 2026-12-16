@@ -16,6 +16,12 @@ export {
 } from './connection/index.js';
 export type { DbCollection } from './connection/index.js';
 
+// ─── Auth Sessions & Accounts (Better Auth) ─────────────────────────────────
+export {
+  AuthSessionRepository,
+  type BetterAuthProviderId,
+} from './auth/index.js';
+
 // ─── Users ────────────────────────────────────────────────────────────────────
 export {
   generateAccessibleColor,

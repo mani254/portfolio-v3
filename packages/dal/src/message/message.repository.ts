@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import type { CreateMessageInput } from '@org/shared';
 import { ChatModel } from '../chat/chat.schema.js';
 import { type MessageEntity, toMessageEntity } from './message.entity.js';
@@ -44,10 +45,17 @@ export class MessageRepository {
     chatId: string,
     options: { cursor?: string; limit?: number } = {},
   ): Promise<{ messages: MessageEntity[]; nextCursor: string | null }> {
+    if (!mongoose.isValidObjectId(chatId)) {
+      return { messages: [], nextCursor: null };
+    }
+
     const limit = Math.min(Math.max(1, options.limit ?? 50), 100);
     const query: Record<string, unknown> = { chatId, isDeleted: false };
 
     if (options.cursor) {
+      if (!mongoose.isValidObjectId(options.cursor)) {
+        return { messages: [], nextCursor: null };
+      }
       query['_id'] = { $lt: options.cursor };
     }
 
@@ -64,6 +72,11 @@ export class MessageRepository {
   }
 
   async deleteByChatId(chatId: string): Promise<void> {
+    if (!mongoose.isValidObjectId(chatId)) return;
     await MessageModel.deleteMany({ chatId }).exec();
+  }
+
+  async countAll(): Promise<number> {
+    return MessageModel.countDocuments({ isDeleted: false }).exec();
   }
 }

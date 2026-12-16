@@ -13,12 +13,7 @@ import { Server, Socket } from 'socket.io';
 import { RedisPresenceService } from '../../redis/redis-presence.service';
 import { WsAuthGuard } from '../guards/ws-auth.guard';
 
-@WebSocketGateway({
-  cors: {
-    origin: true,
-    credentials: true,
-  },
-})
+@WebSocketGateway()
 export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(AppGateway.name);
 

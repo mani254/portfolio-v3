@@ -184,8 +184,6 @@ export type RawUserDocument = InferSchemaType<typeof userSchema> & {
  * This is intentionally NOT exported. Only UserRepository may use it.
  * Consumers must go through the repository — never directly through the model.
  */
-export const UserModel = model<RawUserDocument>(
-  'User',
-  userSchema,
-  DB_COLLECTIONS.USERS,
-);
+export const UserModel =
+  (mongoose.models['User'] as mongoose.Model<RawUserDocument> | undefined) ??
+  model<RawUserDocument>('User', userSchema, DB_COLLECTIONS.USERS);

@@ -20,6 +20,10 @@ export class ChunksService {
     return `chunk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   }
 
+  private isLocalMode(): boolean {
+    return this.aiService.getVectorStoreMode() === 'local';
+  }
+
   private async ensureCollection() {
     const reachable = await this.aiService.isChromaReachable();
     if (!reachable) {
@@ -31,7 +35,6 @@ export class ChunksService {
   }
 
   private async embedAndUpsert(id: string, text: string): Promise<void> {
-    const collection = await this.ensureCollection();
     const embedding = await this.aiService.getEmbedding(text);
     if (embedding.length === 0) {
       throw new BadRequestException(
@@ -39,6 +42,19 @@ export class ChunksService {
       );
     }
 
+    if (this.isLocalMode()) {
+      const store = [...this.aiService.getLocalVectorStore()];
+      const idx = store.findIndex((item) => item.id === id);
+      if (idx >= 0) {
+        store[idx] = { id, text, embedding };
+      } else {
+        store.push({ id, text, embedding });
+      }
+      this.aiService.saveLocalVectorStore(store);
+      return;
+    }
+
+    const collection = await this.ensureCollection();
     await collection.upsert({
       ids: [id],
       embeddings: [embedding],
@@ -48,6 +64,14 @@ export class ChunksService {
   }
 
   async getStats(): Promise<ChunkStatsDto> {
+    if (this.isLocalMode()) {
+      return {
+        total: this.aiService.getLocalVectorStore().length,
+        collectionName: this.aiService.getCollectionName(),
+        vectorStore: 'local',
+      };
+    }
+
     const collection = await this.ensureCollection();
     const total = await collection.count();
     return {
@@ -62,20 +86,31 @@ export class ChunksService {
     limit = 20,
     search?: string,
   ): Promise<ChunkListResponse> {
-    const safePage = Math.max(1, page);
-    const safeLimit = Math.min(100, Math.max(1, limit));
+    const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
+    const safeLimit = Number.isFinite(limit)
+      ? Math.min(100, Math.max(1, Math.trunc(limit)))
+      : 20;
     const trimmedSearch = search?.trim().toLowerCase();
 
-    const collection = await this.ensureCollection();
-    const all = await collection.get({
-      include: ['documents', 'metadatas'],
-    });
+    let items: ChunkDto[];
+    if (this.isLocalMode()) {
+      items = this.aiService.getLocalVectorStore().map((item) => ({
+        id: item.id,
+        text: item.text,
+      }));
+    } else {
+      const collection = await this.ensureCollection();
+      const all = await collection.get({
+        include: ['documents', 'metadatas'],
+      });
 
-    let items: ChunkDto[] = (all.ids || []).map((id, i) => ({
-      id,
-      text: all.documents?.[i] ?? '',
-      metadata: (all.metadatas?.[i] as Record<string, unknown> | null) ?? undefined,
-    }));
+      items = (all.ids || []).map((id, i) => ({
+        id,
+        text: all.documents?.[i] ?? '',
+        metadata:
+          (all.metadatas?.[i] as Record<string, unknown> | null) ?? undefined,
+      }));
+    }
 
     if (trimmedSearch) {
       items = items.filter((c) => c.text.toLowerCase().includes(trimmedSearch));
@@ -118,6 +153,17 @@ export class ChunksService {
       throw new BadRequestException('text is required and must not be empty');
     }
 
+    if (this.isLocalMode()) {
+      const exists = this.aiService
+        .getLocalVectorStore()
+        .some((item) => item.id === id);
+      if (!exists) {
+        throw new NotFoundException(`Chunk "${id}" not found`);
+      }
+      await this.embedAndUpsert(id, trimmed);
+      return { id, text: trimmed };
+    }
+
     const collection = await this.ensureCollection();
     const existing = await collection.get({ ids: [id], include: [] });
     if (!existing.ids || existing.ids.length === 0) {
@@ -129,6 +175,16 @@ export class ChunksService {
   }
 
   async deleteChunk(id: string): Promise<{ deleted: boolean }> {
+    if (this.isLocalMode()) {
+      const store = this.aiService.getLocalVectorStore();
+      const filtered = store.filter((item) => item.id !== id);
+      if (filtered.length === store.length) {
+        throw new NotFoundException(`Chunk "${id}" not found`);
+      }
+      this.aiService.saveLocalVectorStore(filtered);
+      return { deleted: true };
+    }
+
     const collection = await this.ensureCollection();
     const existing = await collection.get({ ids: [id], include: [] });
     if (!existing.ids || existing.ids.length === 0) {
@@ -145,24 +201,70 @@ export class ChunksService {
       throw new BadRequestException('All provided chunk texts are empty');
     }
 
-    let added = 0;
-    for (let i = 0; i < validTexts.length; i++) {
-      const text = validTexts[i];
-      if (!text) continue;
-      const id = this.generateChunkId();
-      await this.embedAndUpsert(id, text);
-      added++;
-      if (i < validTexts.length - 1) {
-        await new Promise((r) => setTimeout(r, 1000));
+    const BATCH_SIZE = 5;
+    const ids: string[] = [];
+    const embeddings: number[][] = [];
+    const documents: string[] = [];
+    const metadatas: Array<Record<string, string>> = [];
+    const createdAt = new Date().toISOString();
+
+    for (let i = 0; i < validTexts.length; i += BATCH_SIZE) {
+      const slice = validTexts.slice(i, i + BATCH_SIZE);
+      const batchResults = await Promise.all(
+        slice.map(async (text) => ({
+          id: this.generateChunkId(),
+          text,
+          embedding: await this.aiService.getEmbedding(text),
+        })),
+      );
+
+      for (const item of batchResults) {
+        if (item.embedding.length === 0) {
+          throw new BadRequestException(
+            'Embedding generation failed — Gemini returned an empty vector.',
+          );
+        }
+        ids.push(item.id);
+        embeddings.push(item.embedding);
+        documents.push(item.text);
+        metadatas.push({ createdAt });
+      }
+
+      if (i + BATCH_SIZE < validTexts.length) {
+        await new Promise((r) => setTimeout(r, 250));
       }
     }
 
-    return { added };
+    if (this.isLocalMode()) {
+      const store = [...this.aiService.getLocalVectorStore()];
+      for (let i = 0; i < ids.length; i++) {
+        store.push({
+          id: ids[i]!,
+          text: documents[i]!,
+          embedding: embeddings[i]!,
+        });
+      }
+      this.aiService.saveLocalVectorStore(store);
+      return { added: ids.length };
+    }
+
+    const collection = await this.ensureCollection();
+    await collection.upsert({ ids, embeddings, documents, metadatas });
+    return { added: ids.length };
   }
 
   async bulkDeleteChunks(ids: string[]): Promise<{ deleted: number }> {
     if (!ids.length) {
       throw new BadRequestException('ids must be a non-empty array');
+    }
+
+    if (this.isLocalMode()) {
+      const idSet = new Set(ids);
+      const store = this.aiService.getLocalVectorStore();
+      const filtered = store.filter((item) => !idSet.has(item.id));
+      const deleted = store.length - filtered.length;
+      this.aiService.saveLocalVectorStore(filtered);
+      return { deleted };
     }
 
     const collection = await this.ensureCollection();
@@ -176,7 +278,7 @@ export class ChunksService {
   ): Promise<ChunkUploadResponse> {
     const content = buffer.toString('utf8');
     const lines = content
-      .split('\n')
+      .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l.length > 0 && !l.startsWith('#'));
 

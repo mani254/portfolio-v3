@@ -17,28 +17,27 @@ export class RedisPresenceService {
    * Supports multi-device tracking (increments active socket count).
    */
   async setUserOnline(userId: string, socketId?: string): Promise<void> {
-    try {
-      const userSocketsKey = `${REDIS_KEY_PREFIX.USER_SOCKETS_PREFIX}${userId}:sockets`;
-      const heartbeatKey = `${REDIS_KEY_PREFIX.HEARTBEAT_PREFIX}${userId}`;
+    if (this.redis.status === 'ready') {
+      try {
+        const userSocketsKey = `${REDIS_KEY_PREFIX.USER_SOCKETS_PREFIX}${userId}:sockets`;
+        const heartbeatKey = `${REDIS_KEY_PREFIX.HEARTBEAT_PREFIX}${userId}`;
 
-      // Track active socket connection if socketId is provided
-      if (socketId) {
-        await this.redis.sadd(userSocketsKey, socketId);
+        if (socketId) {
+          await this.redis.sadd(userSocketsKey, socketId);
+        }
+        await this.redis.sadd(REDIS_KEY_PREFIX.ONLINE_USERS_SET, userId);
+        await this.redis.set(heartbeatKey, 'active', 'EX', 60);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error';
+        this.logger.warn(`Redis setUserOnline fallback for [${userId}]: ${msg}`);
       }
+    }
 
-      // Add to global online users Redis set
-      await this.redis.sadd(REDIS_KEY_PREFIX.ONLINE_USERS_SET, userId);
-
-      // Refresh 60s TTL heartbeat key in Redis
-      await this.redis.set(heartbeatKey, 'active', 'EX', 60);
-
-      // Update MongoDB isOnline status asynchronously
+    try {
       await this.userRepository.setOnlineStatus(userId, true);
-
-      this.logger.debug(`User [${userId}] marked ONLINE in Redis & MongoDB`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
-      this.logger.error(`Error setting user [${userId}] online: ${msg}`);
+      this.logger.error(`Mongo setUserOnline failed for [${userId}]: ${msg}`);
     }
   }
 
@@ -47,33 +46,37 @@ export class RedisPresenceService {
    * Decrements multi-device socket count.
    */
   async setUserOffline(userId: string, socketId?: string): Promise<void> {
-    try {
-      const userSocketsKey = `${REDIS_KEY_PREFIX.USER_SOCKETS_PREFIX}${userId}:sockets`;
-      const heartbeatKey = `${REDIS_KEY_PREFIX.HEARTBEAT_PREFIX}${userId}`;
+    let remainingSockets = 0;
 
-      if (socketId) {
-        await this.redis.srem(userSocketsKey, socketId);
+    if (this.redis.status === 'ready') {
+      try {
+        const userSocketsKey = `${REDIS_KEY_PREFIX.USER_SOCKETS_PREFIX}${userId}:sockets`;
+        const heartbeatKey = `${REDIS_KEY_PREFIX.HEARTBEAT_PREFIX}${userId}`;
+
+        if (socketId) {
+          await this.redis.srem(userSocketsKey, socketId);
+        }
+
+        remainingSockets = await this.redis.scard(userSocketsKey);
+
+        if (remainingSockets === 0) {
+          await this.redis.srem(REDIS_KEY_PREFIX.ONLINE_USERS_SET, userId);
+          await this.redis.del(heartbeatKey);
+          await this.redis.del(userSocketsKey);
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error';
+        this.logger.warn(`Redis setUserOffline fallback for [${userId}]: ${msg}`);
       }
+    }
 
-      // Check remaining active sockets for this user
-      const remainingSockets = await this.redis.scard(userSocketsKey);
-
-      if (remainingSockets === 0) {
-        // Remove from global online users set
-        await this.redis.srem(REDIS_KEY_PREFIX.ONLINE_USERS_SET, userId);
-        await this.redis.del(heartbeatKey);
-        await this.redis.del(userSocketsKey);
-
-        // Update MongoDB status asynchronously
+    if (remainingSockets === 0) {
+      try {
         await this.userRepository.setOnlineStatus(userId, false);
-
-        this.logger.debug(
-          `User [${userId}] marked OFFLINE (0 active sockets remaining)`,
-        );
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Unknown error';
+        this.logger.error(`Mongo setUserOffline failed for [${userId}]: ${msg}`);
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      this.logger.error(`Error setting user [${userId}] offline: ${msg}`);
     }
   }
 
@@ -111,11 +114,21 @@ export class RedisPresenceService {
    */
   async getOnlineUserIds(): Promise<string[]> {
     try {
+      if (this.redis.status !== 'ready') return [];
       return await this.redis.smembers(REDIS_KEY_PREFIX.ONLINE_USERS_SET);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       this.logger.error(`Error fetching online user IDs from Redis: ${msg}`);
       return [];
+    }
+  }
+
+  async getOnlineUsersCount(): Promise<number> {
+    try {
+      if (this.redis.status !== 'ready') return 0;
+      return await this.redis.scard(REDIS_KEY_PREFIX.ONLINE_USERS_SET);
+    } catch {
+      return 0;
     }
   }
 }

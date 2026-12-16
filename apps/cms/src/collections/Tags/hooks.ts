@@ -7,12 +7,18 @@ export const tagsHooks: CollectionConfig['hooks'] = {
     async ({ data, req, operation, originalDoc }) => {
       if (!data) return data
 
-      // Auto-generate unique slug
-      if (data.name && (!data.slug || (operation === 'create' && !data.slug))) {
+      // Auto-generate unique slug on create, when cleared, or when modified
+      const sourceName = data.name || originalDoc?.name
+      if (
+        sourceName &&
+        (!data.slug ||
+          operation === 'create' ||
+          (data.slug && data.slug !== originalDoc?.slug))
+      ) {
         data.slug = await generateUniqueSlug({
           collection: 'tags',
           payload: req.payload,
-          slug: data.slug || data.name,
+          slug: data.slug || sourceName,
           docId: originalDoc?.id,
         })
       }

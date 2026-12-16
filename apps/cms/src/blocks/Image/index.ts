@@ -1,4 +1,5 @@
 import type { Block } from 'payload'
+import { validateHttpUrl } from '@/utilities/validation'
 
 export const ImageBlock: Block = {
   slug: 'image',
@@ -73,6 +74,7 @@ export const ImageBlock: Block = {
           name: 'link',
           label: 'Click-through Link URL',
           type: 'text',
+          validate: validateHttpUrl,
           admin: {
             width: '34%',
             placeholder: 'https://...',

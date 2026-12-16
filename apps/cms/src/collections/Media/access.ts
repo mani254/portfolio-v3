@@ -6,7 +6,7 @@ export const mediaAccess = {
   read: anyone,
   create: authenticated,
   update: ({ req: { user } }) => {
-    if (!user) return false
+    if (!user || user.isActive === false) return false
     if (user.role === 'admin' || user.role === 'editor') return true
     return {
       uploadedBy: {
@@ -15,7 +15,7 @@ export const mediaAccess = {
     }
   },
   delete: ({ req: { user } }) => {
-    if (!user) return false
+    if (!user || user.isActive === false) return false
     if (user.role === 'admin' || user.role === 'editor') return true
     return {
       uploadedBy: {

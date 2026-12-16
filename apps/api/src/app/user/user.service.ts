@@ -24,7 +24,8 @@ export class UserService {
     limitStr?: string,
     cursor?: string,
   ): Promise<{ items: UserSummary[]; nextCursor?: string; hasMore: boolean }> {
-    const limit = limitStr ? parseInt(limitStr, 10) : 10;
+    const parsedLimit = limitStr ? parseInt(limitStr, 10) : 10;
+    const limit = Number.isFinite(parsedLimit) ? parsedLimit : 10;
     const { items, nextCursor, hasMore } =
       await this.userRepository.searchUsersWithCursor({
         search,

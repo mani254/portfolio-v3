@@ -1,4 +1,5 @@
 import type { Block } from 'payload'
+import { validateHttpUrl } from '@/utilities/validation'
 
 export const EmbedBlock: Block = {
   slug: 'embed',
@@ -34,6 +35,7 @@ export const EmbedBlock: Block = {
           label: 'Embed URL or Identifier',
           type: 'text',
           required: true,
+          validate: validateHttpUrl,
           admin: {
             width: '65%',
             placeholder: 'https://...',

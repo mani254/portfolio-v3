@@ -11,11 +11,11 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, Send } from "lucide-react";
-import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import PhoneInput, { Value } from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { notify } from "@org/ui";
+import { ApiError, useSendContactMutation } from "@org/internal-sdk";
 import * as z from "zod";
 
 const TOPICS = [
@@ -47,7 +47,8 @@ const formSchema = z.object({
 type ContactFormValues = z.infer<typeof formSchema>;
 
 export function ContactForm() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const sendContactMutation = useSendContactMutation();
+  const isSubmitting = sendContactMutation.isPending;
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(formSchema),
@@ -62,31 +63,24 @@ export function ContactForm() {
   });
 
   const onSubmit: SubmitHandler<ContactFormValues> = async (values) => {
-    setIsSubmitting(true);
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...values,
-          service: values.topic,
-          message: values.description,
-        }),
+      await sendContactMutation.mutateAsync({
+        name: values.name,
+        email: values.email,
+        topic: values.topic,
+        message: values.description,
+        phoneNo: values.phoneNo || undefined,
+        company: values.company || undefined,
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to send message");
-      }
 
       notify.success("Message sent!", "I'll get back to you soon.");
       form.reset();
     } catch (error) {
-      console.error("Error submitting form:", error);
-      notify.error("Failed to send", "Something went wrong. Please try again later.");
-    } finally {
-      setIsSubmitting(false);
+      const msg =
+        error instanceof ApiError
+          ? error.message
+          : "Something went wrong. Please try again later.";
+      notify.error("Failed to send", msg);
     }
   };
 
@@ -110,11 +104,10 @@ export function ContactForm() {
                         key={t}
                         type="button"
                         onClick={() => field.onChange(t)}
-                        className={`flex-list-button opacity-90 hover:text-background ${
-                          t === field.value
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "border-border/80 text-foreground"
-                        }`}
+                        className={`flex-list-button opacity-90 hover:text-background ${t === field.value
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "border-border/80 text-foreground"
+                          }`}
                       >
                         <span className="text-xs sm:text-sm font-medium">{t}</span>
                       </button>

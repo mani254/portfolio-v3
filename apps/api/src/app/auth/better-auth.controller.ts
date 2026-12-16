@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { toWebHeaders } from '../../common';
 import { auth } from './better-auth.config';
 import { Public } from './decorators/public.decorator';
 
@@ -34,24 +35,23 @@ export class BetterAuthController {
     @Res() reply: FastifyReply,
   ) {
     const url = `${req.protocol}://${req.hostname}${req.url}`;
-    const headers = new Headers();
-    for (const [key, value] of Object.entries(req.headers)) {
-      if (typeof value === 'string') {
-        headers.append(key, value);
-      } else if (Array.isArray(value)) {
-        for (const item of value) {
-          headers.append(key, item);
-        }
+    const headers = toWebHeaders(req.headers);
+    headers.delete('content-length');
+
+    let serializedBody: string | undefined;
+    if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.body !== undefined) {
+      if (typeof req.body === 'string') {
+        serializedBody = req.body;
+      } else {
+        serializedBody = JSON.stringify(req.body);
+        headers.set('content-type', 'application/json');
       }
     }
 
     const webRequest = new Request(url, {
       method: req.method,
       headers,
-      body:
-        ['POST', 'PUT', 'PATCH'].includes(req.method) && req.body
-          ? JSON.stringify(req.body)
-          : undefined,
+      body: serializedBody,
     });
 
     const response = await auth.handler(webRequest);
@@ -64,20 +64,27 @@ export class BetterAuthController {
       throw new NotFoundException(`Route not found: ${req.url}`);
     }
 
-    // Pass the HTTP status code from Better Auth
     reply.status(response.status);
 
-    // Pass headers from Better Auth
+    // Preserve multi-value Set-Cookie headers cleanly alongside normal headers
+    const setCookies =
+      typeof response.headers.getSetCookie === 'function'
+        ? response.headers.getSetCookie()
+        : [];
+    if (setCookies.length > 0) {
+      reply.header('set-cookie', setCookies);
+    }
+
     response.headers.forEach((value, key) => {
-      reply.header(key, value);
+      if (key.toLowerCase() !== 'set-cookie') {
+        reply.header(key, value);
+      }
     });
 
-    // Handle empty body
     if (!response.body) {
       return reply.send();
     }
 
-    // Read body text and pass to Fastify
     const text = await response.text();
     return reply.send(text);
   }

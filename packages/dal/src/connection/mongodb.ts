@@ -2,6 +2,11 @@ import mongoose from 'mongoose';
 
 let isConnected = false;
 
+export interface ConnectDatabaseOptions {
+  serverSelectionTimeoutMS?: number;
+  socketTimeoutMS?: number;
+}
+
 /**
  * Establishes a singleton MongoDB connection using Mongoose.
  *
@@ -12,8 +17,12 @@ let isConnected = false;
  * connection lifecycle.
  *
  * @param uri - A full MongoDB connection string. Defaults to MONGODB_URI env var.
+ * @param options - Optional Mongoose connection timeout configuration.
  */
-export async function connectDatabase(uri?: string): Promise<void> {
+export async function connectDatabase(
+  uri?: string,
+  options?: ConnectDatabaseOptions,
+): Promise<void> {
   if (isConnected || mongoose.connection.readyState === 1) {
     isConnected = true;
     return;
@@ -29,8 +38,8 @@ export async function connectDatabase(uri?: string): Promise<void> {
   }
 
   await mongoose.connect(connectionUri, {
-    serverSelectionTimeoutMS: 5000,
-    socketTimeoutMS: 45000,
+    serverSelectionTimeoutMS: options?.serverSelectionTimeoutMS ?? 5000,
+    socketTimeoutMS: options?.socketTimeoutMS ?? 45000,
   });
 
   isConnected = true;
@@ -41,18 +50,22 @@ export async function connectDatabase(uri?: string): Promise<void> {
     if (db) {
       const usersCollection = db.collection('users');
       const indexes = await usersCollection.indexes();
-      const hasBadIndex = indexes.some(
-        (idx) => idx.name === 'provider_1_providerId_1',
+      // Only drop a legacy non-partial provider_1_providerId_1 index; keep the
+      // valid Mongoose partial unique index intact.
+      const hasLegacyUnpartialIndex = indexes.some(
+        (idx) =>
+          idx.name === 'provider_1_providerId_1' &&
+          !('partialFilterExpression' in idx && idx.partialFilterExpression),
       );
-      if (hasBadIndex) {
+      if (hasLegacyUnpartialIndex) {
         await usersCollection
           .dropIndex('provider_1_providerId_1')
           .catch(() => null);
-        console.log('[DAL] Dropped old provider_1_providerId_1 index');
+        console.log('[DAL] Dropped legacy non-partial provider_1_providerId_1 index');
       }
     }
   } catch {
-    // Ignore index cleanup errors
+    // Ignore index inspection errors
   }
 
   // Clear existing listeners to prevent memory leaks on re-connections

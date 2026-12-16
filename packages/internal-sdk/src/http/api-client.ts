@@ -25,6 +25,7 @@ export function configureApiClient(config: {
 
   const client = axios.create({
     baseURL: targetBaseUrl,
+    withCredentials: true,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -55,7 +56,14 @@ export function configureApiClient(config: {
       return response.data;
     },
     (error) => {
-      if (error.response?.status === 401 && typeof window !== 'undefined') {
+      const isSilentProbe = Boolean(
+        error.config?.headers?.['X-Silent-Auth-Probe'],
+      );
+      if (
+        error.response?.status === 401 &&
+        !isSilentProbe &&
+        typeof window !== 'undefined'
+      ) {
         window.dispatchEvent(new CustomEvent('auth:unauthorized'));
       }
 

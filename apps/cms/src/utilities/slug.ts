@@ -71,6 +71,7 @@ export const generateUniqueSlug = async ({
       },
       limit: 1,
       depth: 0,
+      overrideAccess: true,
     })
 
     if (existing.docs.length === 0) {

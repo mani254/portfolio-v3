@@ -6,10 +6,11 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { sanitizeRedirectPath } from '@org/shared';
 
 function RegisterContent() {
     const searchParams = useSearchParams();
-    const redirectUrl = searchParams.get('redirect') || '/';
+    const redirectUrl = sanitizeRedirectPath(searchParams.get('redirect'));
 
     return <RegisterForm redirectUrl={redirectUrl} />;
 }

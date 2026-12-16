@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
-import { OtpRepository, UserRepository } from '@org/dal';
+import {
+  AuthSessionRepository,
+  OtpRepository,
+  UserRepository,
+} from '@org/dal';
 import { MailModule } from '../mail/mail.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -21,6 +25,10 @@ import { SmsService } from './services/sms.service';
     {
       provide: OtpRepository,
       useFactory: () => new OtpRepository(),
+    },
+    {
+      provide: AuthSessionRepository,
+      useFactory: () => new AuthSessionRepository(),
     },
   ],
   exports: [AuthService, GoogleAuthService],

@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import {
   ApiError,
-  getEnvConfig,
+  authApi,
   useRegister,
   useResendOtp,
   useSendOtp,
   useVerifyOtp,
 } from '@org/internal-sdk';
+import { sanitizeRedirectPath } from '@org/shared';
 import { notify } from '@org/ui';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -103,7 +104,7 @@ export const RegisterForm = ({
         if (onSuccess) {
           onSuccess();
         } else {
-          router.push(redirectUrl || '/');
+          router.push(sanitizeRedirectPath(redirectUrl));
         }
       }, 1200);
     } catch (err) {
@@ -131,23 +132,14 @@ export const RegisterForm = ({
     setError('');
     setGoogleLoading(true);
     try {
-      const { backendUrl } = getEnvConfig();
-      const callbackURL = `${window.location.origin}/auth/google/callback${redirectUrl ? `?redirect=${encodeURIComponent(redirectUrl)}` : ''}`;
-      const res = await fetch(`${backendUrl}/api/auth/sign-in/social`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          provider: 'google',
-          callbackURL,
-        }),
-      });
-      const json = (await res.json()) as { url?: string; message?: string };
+      const safeRedirect = redirectUrl ? sanitizeRedirectPath(redirectUrl) : '';
+      const callbackURL = `${window.location.origin}/auth/google/callback${safeRedirect ? `?redirect=${encodeURIComponent(safeRedirect)}` : ''}`;
+      const json = await authApi.startGoogleSocialLogin(callbackURL);
       if (json?.url) {
         window.location.assign(json.url);
         return;
       }
-      throw new Error(json?.message || 'Unable to start Google sign-in');
+      throw new Error('Unable to start Google sign-in');
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Google sign-in failed';

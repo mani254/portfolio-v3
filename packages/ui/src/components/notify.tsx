@@ -27,6 +27,20 @@ export function ToastCard({ t, type, title, message }: ToastCardProps) {
     }
   };
 
+  const getBadgeBg = () => {
+    switch (type) {
+      case 'success':
+        return 'bg-emerald-600 dark:bg-emerald-500';
+      case 'error':
+        return 'bg-red-600 dark:bg-red-500';
+      case 'warning':
+        return 'bg-amber-600 dark:bg-amber-500';
+      case 'info':
+      default:
+        return 'bg-zinc-900 dark:bg-sky-500';
+    }
+  };
+
   return (
     <div
       role="status"
@@ -34,20 +48,23 @@ export function ToastCard({ t, type, title, message }: ToastCardProps) {
       className={`
         ${t.visible ? 'animate-in fade-in-0 slide-in-from-top-2' : 'animate-out fade-out-0'}
         flex items-start gap-2.5 w-full max-w-[340px] p-3 rounded-lg
-        bg-white border border-zinc-900/15 shadow-xl shadow-zinc-950/5
-        text-zinc-900 pointer-events-auto select-none transition-all duration-200
+        bg-white dark:bg-zinc-900 border border-zinc-900/15 dark:border-zinc-700/80
+        shadow-xl shadow-zinc-950/10 dark:shadow-black/40
+        text-zinc-900 dark:text-zinc-100 pointer-events-auto select-none transition-all duration-200
       `}
     >
-      <div className="w-5 h-5 rounded-full bg-zinc-900 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+      <div
+        className={`w-5 h-5 rounded-full ${getBadgeBg()} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}
+      >
         {getIcon()}
       </div>
 
       <div className="flex-1 min-w-0 pr-1">
-        <p className="text-xs font-semibold text-zinc-900 leading-tight truncate">
+        <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 leading-tight truncate">
           {title}
         </p>
         {message && (
-          <p className="text-[11px] text-zinc-500 leading-snug mt-0.5 break-words">
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug mt-0.5 break-words">
             {message}
           </p>
         )}
@@ -56,7 +73,7 @@ export function ToastCard({ t, type, title, message }: ToastCardProps) {
       <button
         type="button"
         onClick={() => toast.dismiss(t.id)}
-        className="p-0.5 rounded text-zinc-400 hover:text-zinc-800 transition-colors shrink-0 cursor-pointer"
+        className="p-0.5 rounded text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors shrink-0 cursor-pointer"
         aria-label="Dismiss notification"
       >
         <X className="w-3.5 h-3.5" />

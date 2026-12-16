@@ -24,6 +24,7 @@ export const WS_EVENTS = {
   CHAT_HISTORY: 'chat:history',
   CHAT_MESSAGE_NEW: 'chat:message:new',
   CHAT_AI_THINKING: 'chat:ai:thinking',
+  CHAT_AI_CHUNK: 'chat:ai:chunk',
   CHAT_AI_DONE: 'chat:ai:done',
   CHAT_AI_ERROR: 'chat:ai:error',
 

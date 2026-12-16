@@ -10,23 +10,38 @@ import { bearer, oneTap } from 'better-auth/plugins';
 
 type MongoDb = NonNullable<ReturnType<typeof getDatabaseConnection>['db']>;
 
+const resolvedSecret =
+  process.env['BETTER_AUTH_SECRET'] || process.env['BETTER_AUTH_API_KEY'];
+
+if (!resolvedSecret && process.env['NODE_ENV'] === 'production') {
+  throw new Error(
+    '[BetterAuth] BETTER_AUTH_SECRET (or BETTER_AUTH_API_KEY) is required in production.',
+  );
+}
+
 const secret: string =
-  process.env['BETTER_AUTH_SECRET'] ||
-  process.env['BETTER_AUTH_API_KEY'] ||
-  'default_fallback_secret_32_characters_long_min!';
+  resolvedSecret || 'dev-only-better-auth-secret-do-not-use-in-prod';
 
 const corsOrigins = process.env['CORS_ORIGIN']
-  ? process.env['CORS_ORIGIN'].split(',').map((o) => o.trim())
+  ? process.env['CORS_ORIGIN']
+      .split(',')
+      .map((o) => o.trim())
+      .filter((o) => o.length > 0 && o !== '*')
   : [];
 
-const trustedOrigins = [
-  'http://localhost:5173',
-  'http://localhost:4200',
-  'http://localhost:3000',
-  'http://localhost:3001',
-  'http://localhost:1234',
-  ...corsOrigins,
-];
+const frontendUrl = process.env['FRONTEND_URL']?.trim();
+
+const trustedOrigins = Array.from(
+  new Set([
+    'http://localhost:5173',
+    'http://localhost:4200',
+    'http://localhost:3000',
+    'http://localhost:3001',
+    'http://localhost:1234',
+    ...(frontendUrl ? [frontendUrl] : []),
+    ...corsOrigins,
+  ]),
+);
 
 async function getConnectedDb(): Promise<MongoDb> {
   const conn = getDatabaseConnection();

@@ -2,10 +2,13 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 
 import { ConfigModule } from '../config/config.module';
-import { LoggerModule } from '../common/logger/logger.module';
-import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
-import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
-import { LoggingInterceptor } from '../common/interceptors/logging.interceptor';
+import {
+  HttpExceptionFilter,
+  LoggerModule,
+  LoggingInterceptor,
+  RateLimitGuard,
+  TransformInterceptor,
+} from '../common';
 
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
@@ -16,6 +19,7 @@ import { UserModule } from './user/user.module';
 import { AiModule } from './ai/ai.module';
 import { ChunksModule } from './chunks/chunks.module';
 import { ChatModule } from './chat/chat.module';
+import { ContactModule } from './contact/contact.module';
 
 @Module({
   imports: [
@@ -32,6 +36,7 @@ import { ChatModule } from './chat/chat.module';
     AiModule,
     ChunksModule,
     ChatModule,
+    ContactModule,
   ],
   providers: [
     // Global exception filter — formats all errors to ApiErrorResponse
@@ -49,10 +54,15 @@ import { ChatModule } from './chat/chat.module';
       provide: APP_INTERCEPTOR,
       useClass: TransformInterceptor,
     },
-    // Global auth guard — @Public() decorator bypasses it
+    // Global auth guard — @Public() and @OptionalAuth() control access
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
+    },
+    // Global rate limit guard — enforces @RateLimit(...) metadata
+    {
+      provide: APP_GUARD,
+      useClass: RateLimitGuard,
     },
   ],
 })

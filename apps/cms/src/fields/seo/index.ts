@@ -1,4 +1,5 @@
 import type { Field } from 'payload'
+import { validateHttpUrl } from '@/utilities/validation'
 
 export interface SeoFieldOptions {
   name?: string
@@ -50,6 +51,7 @@ export const seoField = ({
       name: 'canonicalUrl',
       label: 'Canonical URL',
       type: 'text',
+      validate: validateHttpUrl,
       admin: {
         description: 'Optional override for the canonical URL if republished from another source.',
       },

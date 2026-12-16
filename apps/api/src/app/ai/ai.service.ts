@@ -113,6 +113,24 @@ export class AiService implements OnModuleInit {
     }
   }
 
+  getLocalVectorStore(): LocalVectorItem[] {
+    return this.localVectorStore;
+  }
+
+  saveLocalVectorStore(items: LocalVectorItem[]): void {
+    this.localVectorStore = items;
+    try {
+      fs.writeFileSync(
+        this.localStorePath,
+        JSON.stringify(items, null, 2),
+        'utf8',
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Failed to persist local vector_store.json: ${msg}`);
+    }
+  }
+
   getVectorStoreMode(): 'local' | 'chroma' {
     return this.vectorStoreMode;
   }
@@ -352,13 +370,20 @@ export class AiService implements OnModuleInit {
 
     const context = relevantChunks.join('\n');
 
+    // Avoid duplicating the current user turn if it was already persisted & loaded into history
+    const lastTurn = history[history.length - 1];
+    const alreadyIncludesCurrentTurn =
+      lastTurn?.role === 'user' && lastTurn.content === content;
+    const messagesForLlm = alreadyIncludesCurrentTurn
+      ? history
+      : [...history, { role: 'user' as const, content }];
+
     const stream = await this.groq.chat.completions.create({
       model,
       messages: [
         { role: 'system', content: buildSystemPrompt() },
         { role: 'system', content: `Context:\n${context}` },
-        ...history,
-        { role: 'user', content },
+        ...messagesForLlm,
       ],
       stream: true,
     });

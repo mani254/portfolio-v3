@@ -14,6 +14,7 @@ import type {
   VerifyPhoneOtpRequest,
   VerifyPhoneOtpResponse,
 } from '@org/shared';
+import { getEnvConfig } from '../../config/env.config';
 import { getApiClient } from '../../http/api-client';
 
 export const authApi = {
@@ -65,6 +66,20 @@ export const authApi = {
     email?: string;
   }): Promise<AuthResponse> => {
     return getApiClient().post('/auth/google', req);
+  },
+
+  startGoogleSocialLogin: async (
+    callbackURL: string,
+  ): Promise<{ url?: string; redirect?: boolean }> => {
+    const { backendUrl } = getEnvConfig();
+    return getApiClient().post(
+      `${backendUrl}/api/auth/sign-in/social`,
+      {
+        provider: 'google',
+        callbackURL,
+      },
+      { baseURL: '' },
+    );
   },
 
   logout: async (): Promise<AuthMessageResponse> => {

@@ -1,10 +1,10 @@
 import type { Access, Where } from 'payload'
 
 /**
- * Access function permitting administrators full access, or individual users access to their own record.
+ * Access function permitting active administrators full access, or active users access to their own record.
  */
 export const isAdminOrSelf: Access = ({ req: { user } }) => {
-  if (!user) {
+  if (!user || user.isActive === false) {
     return false
   }
 
@@ -18,4 +18,3 @@ export const isAdminOrSelf: Access = ({ req: { user } }) => {
     },
   } satisfies Where
 }
-

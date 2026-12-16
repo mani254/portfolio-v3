@@ -1,14 +1,25 @@
 import { Link } from 'react-router-dom';
 import {
+  Activity,
+  Cpu,
   Database,
   ExternalLink,
+  HardDrive,
   Layers,
+  Mail,
+  MessageSquare,
   PlusCircle,
   RefreshCw,
+  Server,
   UploadCloud,
   Users,
 } from 'lucide-react';
-import { useChunkStatsQuery, useUsersQuery } from '@org/internal-sdk';
+import {
+  type ServiceHealthEntry,
+  useChunkStatsQuery,
+  useSystemMonitoringQuery,
+  useUsersQuery,
+} from '@org/internal-sdk';
 import {
   Badge,
   Button,
@@ -24,6 +35,21 @@ const CMS_URL = (
   import.meta.env.VITE_CMS_URL || 'http://localhost:3001'
 ).replace(/\/$/, '');
 
+function formatUptime(totalSeconds: number): string {
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  if (days > 0) return `${days}d ${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${mins}m ${totalSeconds % 60}s`;
+}
+
+function getStatusVariant(status: ServiceHealthEntry['status']) {
+  if (status === 'up') return 'success' as const;
+  if (status === 'degraded') return 'warning' as const;
+  return 'destructive' as const;
+}
+
 export function DashboardPage() {
   const {
     data: stats,
@@ -33,15 +59,35 @@ export function DashboardPage() {
   } = useChunkStatsQuery();
 
   const { data: usersData, isLoading: usersLoading } = useUsersQuery();
+  const {
+    data: monitoring,
+    isLoading: monitoringLoading,
+    isFetching: monitoringFetching,
+    refetch: refetchMonitoring,
+  } = useSystemMonitoringQuery();
+
+  const isRefreshing = statsFetching || monitoringFetching;
+
+  const handleSync = () => {
+    void refetchStats();
+    void refetchMonitoring();
+  };
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-zinc-900">System Overview</h1>
-          <p className="text-xs text-zinc-500">
-            Monitor Jarvis AI retrieval corpus, registered users, and Payload CMS content.
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-bold text-zinc-900">System Overview</h1>
+            {monitoring && (
+              <Badge variant={getStatusVariant(monitoring.status)}>
+                API {monitoring.status.toUpperCase()}
+              </Badge>
+            )}
+          </div>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Monitor infrastructure health, Jarvis AI retrieval corpus, active users, and Payload CMS.
           </p>
         </div>
 
@@ -49,13 +95,13 @@ export function DashboardPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void refetchStats()}
-            disabled={statsFetching}
+            onClick={handleSync}
+            disabled={isRefreshing}
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${statsFetching ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
             />
-            <span>Sync Stats</span>
+            <span>Refresh Telemetry</span>
           </Button>
           <Link to="/chunks/new">
             <Button variant="primary" size="sm">
@@ -66,8 +112,8 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Core Metrics Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-medium text-zinc-500">
@@ -83,7 +129,7 @@ export function DashboardPage() {
               <Badge variant="success">
                 {stats?.vectorStore?.toUpperCase() || 'CHROMA'}
               </Badge>
-              <span>Collection: {stats?.collectionName || 'portfolio'}</span>
+              <span>{stats?.collectionName || 'portfolio'}</span>
             </div>
           </CardContent>
         </Card>
@@ -97,14 +143,19 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="text-2xl font-bold text-zinc-900">
-              {usersLoading ? (
+              {usersLoading && monitoringLoading ? (
                 <Spinner size="sm" />
               ) : (
-                (usersData?.items.length ?? 0)
+                (monitoring?.metrics.totalUsersCount ??
+                usersData?.items.length ??
+                0)
               )}
             </div>
             <p className="text-[11px] text-zinc-500">
-              Better Auth unified accounts &amp; sessions
+              <span className="font-medium text-emerald-600">
+                {monitoring?.metrics.onlineUsersCount ?? 0} online
+              </span>{' '}
+              via Better Auth &amp; Redis presence
             </p>
           </CardContent>
         </Card>
@@ -112,20 +163,121 @@ export function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-medium text-zinc-500">
-              Editorial &amp; Portfolio CMS
+              AI Conversations
             </CardTitle>
-            <Layers className="w-4 h-4 text-zinc-400" />
+            <MessageSquare className="w-4 h-4 text-zinc-400" />
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="text-sm font-semibold text-zinc-900">
-              Payload CMS v3 + Cloudflare R2
+            <div className="text-2xl font-bold text-zinc-900">
+              {monitoringLoading ? (
+                <Spinner size="sm" />
+              ) : (
+                (monitoring?.metrics.totalChatsCount ?? 0)
+              )}
             </div>
             <p className="text-[11px] text-zinc-500">
-              Articles, Projects, Technologies, Experience, Education, Resume
+              {monitoring?.metrics.totalMessagesCount ?? 0} total messages stored
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-xs font-medium text-zinc-500">
+              API Runtime
+            </CardTitle>
+            <Cpu className="w-4 h-4 text-zinc-400" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="text-2xl font-bold text-zinc-900">
+              {monitoringLoading ? (
+                <Spinner size="sm" />
+              ) : monitoring ? (
+                formatUptime(monitoring.uptimeSeconds)
+              ) : (
+                '—'
+              )}
+            </div>
+            <p className="text-[11px] text-zinc-500">
+              Heap {monitoring?.memoryMb.heapUsed ?? 0}MB / RSS{' '}
+              {monitoring?.memoryMb.rss ?? 0}MB ({monitoring?.environment ?? 'dev'})
             </p>
           </CardContent>
         </Card>
       </div>
+
+      {/* Infrastructure Health Matrix */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="w-4 h-4 text-zinc-500" />
+              <span>Service &amp; Infrastructure Health</span>
+            </CardTitle>
+            <CardDescription>
+              Live status and latency across MongoDB, Redis, Vector Store, and SMTP Mail.
+            </CardDescription>
+          </div>
+          {monitoring && (
+            <span className="text-[11px] font-mono text-zinc-400">
+              Updated {new Date(monitoring.timestamp).toLocaleTimeString()}
+            </span>
+          )}
+        </CardHeader>
+        <CardContent>
+          {monitoringLoading ? (
+            <div className="py-8 flex justify-center">
+              <Spinner />
+            </div>
+          ) : monitoring ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                {
+                  entry: monitoring.services.database,
+                  icon: HardDrive,
+                },
+                {
+                  entry: monitoring.services.redis,
+                  icon: Server,
+                },
+                {
+                  entry: monitoring.services.vectorStore,
+                  icon: Database,
+                },
+                {
+                  entry: monitoring.services.mail,
+                  icon: Mail,
+                },
+              ].map(({ entry, icon: Icon }) => (
+                <div
+                  key={entry.name}
+                  className="p-3 rounded-lg border border-zinc-200/80 bg-zinc-50/50 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800">
+                      <Icon className="w-3.5 h-3.5 text-zinc-500" />
+                      {entry.name}
+                    </span>
+                    <Badge variant={getStatusVariant(entry.status)}>
+                      {entry.status.toUpperCase()}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-zinc-500 truncate">
+                    {entry.details || 'Operational'}
+                    {typeof entry.latencyMs === 'number'
+                      ? ` (${entry.latencyMs}ms)`
+                      : ''}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-zinc-500">
+              Telemetry unavailable. Ensure API server is running.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -154,9 +306,12 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Payload CMS Studio</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-zinc-500" />
+              <span>Payload CMS Studio</span>
+            </CardTitle>
             <CardDescription>
-              Manage blog articles, courses, projects, experience, and resume assets.
+              Manage blog articles, courses, projects, experience, and Cloudflare R2 media.
             </CardDescription>
           </CardHeader>
           <CardContent>

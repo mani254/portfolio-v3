@@ -1,4 +1,5 @@
 import type { Field } from 'payload'
+import { validateHttpUrl } from '@/utilities/validation'
 
 /**
  * Reusable social links field for Authors, SiteSettings, and Footers.
@@ -39,6 +40,7 @@ export const socialLinksField: Field = {
           label: 'Profile URL',
           type: 'text',
           required: true,
+          validate: validateHttpUrl,
           admin: {
             width: '45%',
           },
@@ -116,6 +118,7 @@ export const linkField = ({
       label: 'Custom URL',
       type: 'text',
       required: true,
+      validate: validateHttpUrl,
       admin: {
         condition: (_, siblingData) => siblingData?.type === 'custom',
         placeholder: 'https://example.com/page',

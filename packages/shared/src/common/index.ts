@@ -4,4 +4,9 @@ export type {
   ApiErrorResponse,
   ApiResponse,
 } from './api-response.types.js';
+export type {
+  ServiceHealthState,
+  ServiceHealthEntry,
+  SystemMonitoringOverview,
+} from './monitoring.types.js';
 export * from './string.utils.js';

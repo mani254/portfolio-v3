@@ -1,4 +1,4 @@
-import { Github, Instagram, Linkedin, Mail, MessageCircle, Twitter } from "lucide-react";
+import { Github, Instagram, Linkedin, Mail, MessageCircle, Twitter, Youtube } from "lucide-react";
 
 export const commonTimezones = [
   { label: "Asia/Kolkata (IST)", value: "Asia/Kolkata" },
@@ -53,7 +53,7 @@ export const CONTACT_LINKS = [
   {
     name: "Youtube",
     href: "https://www.youtube.com/channel/UCCdkYdNdJYuyQx_ky5GTvYg",
-    icon: Github, // Using Github as placeholder if Youtube icon not in lucide-react (or I should check)
+    icon: Youtube,
   },
   {
     name: "Whatsapp",

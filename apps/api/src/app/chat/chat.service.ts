@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ChatRepository,
@@ -51,14 +53,36 @@ export class ChatService {
     cursor?: string,
     limit = 50,
   ): Promise<ChatMessagesPage> {
+    const safeLimit = Number.isFinite(limit)
+      ? Math.min(Math.max(1, Math.trunc(limit)), 100)
+      : 50;
     const { messages, nextCursor } = await this.messageRepository.findByChatId(
       chatId,
-      { cursor, limit },
+      { cursor, limit: safeLimit },
     );
     return {
       messages: messages.map(toMessageDto),
       nextCursor,
     };
+  }
+
+  async verifyChatAccess(
+    chatId: string,
+    sessionId: string,
+    userId?: string,
+  ): Promise<ChatDto> {
+    const chat = await this.chatRepository.findById(chatId);
+    if (!chat) {
+      throw new NotFoundException('Chat not found');
+    }
+
+    const ownsBySession = chat.sessionId === sessionId;
+    const ownsByUser = Boolean(userId && chat.userId === userId);
+    if (!ownsBySession && !ownsByUser) {
+      throw new ForbiddenException('You do not have access to this chat');
+    }
+
+    return toChatDto(chat);
   }
 
   async findOrCreateAiChat(
@@ -102,17 +126,25 @@ export class ChatService {
       this.redis.status === 'ready' &&
       (input.role === 'user' || input.role === 'assistant')
     ) {
-      this.redis
-        .rpush(
-          CHAT_HISTORY_KEY(input.chatId),
-          JSON.stringify({ role: input.role, content: input.content }),
-        )
-        .then(() => this.redis.ltrim(CHAT_HISTORY_KEY(input.chatId), -20, -1))
-        .then(() => this.redis.expire(CHAT_HISTORY_KEY(input.chatId), 3600))
-        .catch((err: unknown) => {
-          const msg = err instanceof Error ? err.message : String(err);
-          this.logger.warn(`Failed to cache chat history: ${msg}`);
-        });
+      const key = CHAT_HISTORY_KEY(input.chatId);
+      try {
+        // Only append to an already-warm history cache; if cold, let getChatContext
+        // hydrate the full 20-message window from MongoDB on next read.
+        const exists = await this.redis.exists(key);
+        if (exists > 0) {
+          const pipeline = this.redis.pipeline();
+          pipeline.rpush(
+            key,
+            JSON.stringify({ role: input.role, content: input.content }),
+          );
+          pipeline.ltrim(key, -20, -1);
+          pipeline.expire(key, 3600);
+          await pipeline.exec();
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.warn(`Failed to cache chat history: ${msg}`);
+      }
     }
 
     return dto;

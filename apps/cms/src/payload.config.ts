@@ -38,7 +38,6 @@ const rawAccountId = (process.env.CLOUDFLARE_R2_ACCOUNT_ID || '')
 
 const r2Endpoint =
   process.env.CLOUDFLARE_R2_ENDPOINT ||
-  process.env.CLOUDFARE_R2_ENDPOINT ||
   (rawAccountId
     ? `https://${rawAccountId}.r2.cloudflarestorage.com`
     : undefined)
@@ -51,7 +50,18 @@ const corsOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
   : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173']
 
+const serverURL =
+  process.env.CMS_PUBLIC_URL ||
+  process.env.NEXT_PUBLIC_CMS_URL ||
+  'http://localhost:3001'
+
+const resolvedPayloadSecret = process.env.PAYLOAD_SECRET?.trim()
+if (!resolvedPayloadSecret && process.env.NODE_ENV === 'production') {
+  throw new Error('[CMS] PAYLOAD_SECRET is required in production.')
+}
+
 export default buildConfig({
+  serverURL,
   admin: {
     user: Users.slug,
     importMap: {
@@ -59,6 +69,7 @@ export default buildConfig({
     },
   },
   cors: corsOrigins,
+  csrf: Array.from(new Set([serverURL, ...corsOrigins])),
   collections: [
     // Editorial & Blog (Unchanged)
     Users,
@@ -79,7 +90,7 @@ export default buildConfig({
     Resume,
   ],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || 'default-payload-secret-key-for-development-and-build',
+  secret: resolvedPayloadSecret || 'dev-only-payload-secret-do-not-use-in-prod',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
@@ -92,15 +103,14 @@ export default buildConfig({
           { course: 1, pageNumber: 1 },
           {
             unique: true,
-            sparse: true,
             partialFilterExpression: {
               course: { $exists: true, $ne: null },
               pageNumber: { $exists: true, $ne: null },
             },
           },
         )
-      } catch {
-        // Safe to ignore during static build or disconnected offline runs
+      } catch (err) {
+        console.warn('[CMS] Index setup warning:', err)
       }
     },
   }),
@@ -112,11 +122,14 @@ export default buildConfig({
             collections: {
               media: {
                 generateFileURL: ({ filename, prefix }) => {
+                  const encodedFilename = encodeURIComponent(filename)
                   if (r2PublicDomain) {
                     const cleanDomain = r2PublicDomain.replace(/\/+$/, '')
-                    return prefix ? `${cleanDomain}/${prefix}/${filename}` : `${cleanDomain}/${filename}`
+                    return prefix
+                      ? `${cleanDomain}/${prefix}/${encodedFilename}`
+                      : `${cleanDomain}/${encodedFilename}`
                   }
-                  return `/api/media/file/${filename}`
+                  return `/api/media/file/${encodedFilename}`
                 },
                 disablePayloadAccessControl: true,
               },

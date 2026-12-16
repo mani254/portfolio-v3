@@ -144,9 +144,15 @@ export class OtpRepository {
     const isMatch = compareOtp(data.otp, doc.hashedOtp);
 
     if (!isMatch) {
-      doc.attempts += 1;
-      const remaining = Math.max(0, maxAttempts - doc.attempts);
-      if (doc.attempts >= maxAttempts) {
+      const updated = await OtpModel.findOneAndUpdate(
+        { _id: doc._id, attempts: { $lt: maxAttempts } },
+        { $inc: { attempts: 1 } },
+        { new: true },
+      ).exec();
+
+      const currentAttempts = updated?.attempts ?? maxAttempts;
+      const remaining = Math.max(0, maxAttempts - currentAttempts);
+      if (currentAttempts >= maxAttempts) {
         await OtpModel.findByIdAndDelete(doc._id).exec();
         return {
           valid: false,
@@ -154,7 +160,6 @@ export class OtpRepository {
           remainingAttempts: 0,
         };
       }
-      await doc.save();
       return {
         valid: false,
         reason: 'INVALID_CODE',

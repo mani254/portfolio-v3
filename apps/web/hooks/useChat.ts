@@ -1,6 +1,6 @@
 'use client';
 
-import { getEnvConfig } from '@org/internal-sdk';
+import { getEnvConfig, useAuth } from '@org/internal-sdk';
 import {
   WS_EVENTS,
   type MessageContentType,
@@ -43,6 +43,7 @@ function getOrCreateSessionId(): string {
 }
 
 export function useChat(): UseChatReturn {
+  const { token: authToken, isAuthenticated } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -61,13 +62,11 @@ export function useChat(): UseChatReturn {
     if (!sessionId) return;
 
     const { socketUrl } = getEnvConfig();
-    const token =
-      typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
 
     const socket = io(`${socketUrl}/chat`, {
       auth: {
         sessionId,
-        ...(token ? { token } : {}),
+        ...(authToken ? { token: authToken } : {}),
       },
       withCredentials: true,
       transports: ['websocket', 'polling'],
@@ -190,7 +189,7 @@ export function useChat(): UseChatReturn {
     );
 
     socket.on(
-      'chat:ai:chunk',
+      WS_EVENTS.CHAT_AI_CHUNK,
       ({ messageId, delta }: { chatId: string; messageId: string; delta: string }) => {
         setMessages((prev) => {
           const existingIndex = prev.findIndex((m) => m._id === messageId);
@@ -238,7 +237,7 @@ export function useChat(): UseChatReturn {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, []);
+  }, [authToken, isAuthenticated]);
 
   const clearChat = useCallback(async (): Promise<void> => {
     const socket = socketRef.current;

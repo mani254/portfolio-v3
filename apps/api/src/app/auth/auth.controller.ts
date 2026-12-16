@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Post,
   Req,
+  Res,
   VERSION_NEUTRAL,
 } from '@nestjs/common';
 import {
@@ -15,8 +16,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { UserEntity } from '@org/dal';
-import type { FastifyRequest } from 'fastify';
-import { ApiErrorResponseDto } from '../../common';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { ApiErrorResponseDto, RateLimit, toWebHeaders } from '../../common';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
@@ -47,6 +48,7 @@ export class AuthController {
   @Public()
   @Post('send-otp')
   @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 5, windowSeconds: 60, keyPrefix: 'auth_send_otp' })
   @ApiOperation({ summary: 'Send 6-digit OTP code to user email' })
   @ApiResponse({
     status: 200,
@@ -66,6 +68,7 @@ export class AuthController {
   @Public()
   @Post('resend-otp')
   @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 5, windowSeconds: 60, keyPrefix: 'auth_resend_otp' })
   @ApiOperation({ summary: 'Resend 6-digit OTP code to user email' })
   @ApiResponse({
     status: 200,
@@ -86,6 +89,7 @@ export class AuthController {
   @Public()
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 10, windowSeconds: 60, keyPrefix: 'auth_verify_otp' })
   @ApiOperation({ summary: 'Verify OTP code for email' })
   @ApiResponse({
     status: 200,
@@ -106,6 +110,7 @@ export class AuthController {
   @Public()
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
+  @RateLimit({ limit: 5, windowSeconds: 300, keyPrefix: 'auth_register' })
   @ApiOperation({ summary: 'Register a new user account with verified OTP' })
   @ApiResponse({
     status: 201,
@@ -124,6 +129,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 10, windowSeconds: 60, keyPrefix: 'auth_login' })
   @ApiOperation({ summary: 'Authenticate user with email and password' })
   @ApiResponse({
     status: 200,
@@ -155,24 +161,24 @@ export class AuthController {
   })
   async logout(
     @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
     @CurrentUser() user?: UserEntity,
   ): Promise<MessageResponseDto> {
-    const headers = new Headers();
-    for (const [key, value] of Object.entries(req.headers)) {
-      if (typeof value === 'string') {
-        headers.append(key, value);
-      } else if (Array.isArray(value)) {
-        for (const item of value) {
-          headers.append(key, item);
-        }
-      }
+    const headers = toWebHeaders(req.headers);
+    const { result, setCookies } = await this.authService.logout(
+      user?._id,
+      headers,
+    );
+    if (setCookies.length > 0) {
+      reply.header('set-cookie', setCookies);
     }
-    return this.authService.logout(user?._id, headers);
+    return result;
   }
 
   @Public()
   @Post('google')
   @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 10, windowSeconds: 60, keyPrefix: 'auth_google' })
   @ApiOperation({
     summary: 'Authenticate or link account via official Google OAuth ID token',
     description:
@@ -197,6 +203,7 @@ export class AuthController {
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 5, windowSeconds: 300, keyPrefix: 'auth_forgot_pw' })
   @ApiOperation({ summary: 'Reset user password with verified OTP' })
   @ApiResponse({
     status: 200,
@@ -222,6 +229,7 @@ export class AuthController {
   @Public()
   @Post('send-phone-otp')
   @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 5, windowSeconds: 60, keyPrefix: 'auth_phone_otp' })
   @ApiOperation({ summary: 'Send 6-digit OTP code to phone number' })
   @ApiResponse({
     status: 200,

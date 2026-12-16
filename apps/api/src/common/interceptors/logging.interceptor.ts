@@ -36,10 +36,20 @@ export class LoggingInterceptor implements NestInterceptor {
         if (body && typeof body === 'object' && Object.keys(body).length > 0) {
           try {
             const sanitized = { ...(body as Record<string, unknown>) };
-            // Redact sensitive fields
-            if ('password' in sanitized) sanitized['password'] = '[REDACTED]';
-            if ('token' in sanitized) sanitized['token'] = '[REDACTED]';
-            if ('secret' in sanitized) sanitized['secret'] = '[REDACTED]';
+            const sensitiveKeys = [
+              'password',
+              'newPassword',
+              'currentPassword',
+              'token',
+              'idToken',
+              'accessToken',
+              'refreshToken',
+              'secret',
+              'otp',
+            ];
+            for (const key of sensitiveKeys) {
+              if (key in sanitized) sanitized[key] = '[REDACTED]';
+            }
 
             const json = JSON.stringify(sanitized);
             payloadStr = ` | payload: ${json.length > 200 ? json.substring(0, 200) + '...' : json}`;

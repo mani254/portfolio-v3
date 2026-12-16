@@ -38,6 +38,14 @@ export * from './chunks/hooks/use-chunks';
 export * from './chat/api/chat.api';
 export * from './chat/hooks/use-chats';
 
+// Contact API & TanStack Query Hooks
+export * from './contact/api/contact.api';
+export * from './contact/hooks/use-send-contact';
+
+// System Monitoring API & TanStack Query Hooks
+export * from './monitoring/api/monitoring.api';
+export * from './monitoring/hooks/use-monitoring';
+
 // Socket Context & Hooks
 export * from './socket/socket-context';
 
@@ -75,4 +83,9 @@ export type {
   UpdateChunkRequest,
   BulkAddChunksRequest,
   BulkDeleteChunksRequest,
+  SendContactEmailRequest,
+  SendContactEmailResponse,
+  ServiceHealthState,
+  ServiceHealthEntry,
+  SystemMonitoringOverview,
 } from '@org/shared';

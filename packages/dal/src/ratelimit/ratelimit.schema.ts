@@ -6,7 +6,13 @@ const rateLimitSchema = new Schema(
     sessionId: { type: String, required: true },
     action: {
       type: String,
-      enum: ['send_message', 'create_chat', 'auth_attempt', 'file_upload'],
+      enum: [
+        'send_message',
+        'create_chat',
+        'auth_attempt',
+        'file_upload',
+        'contact_submit',
+      ],
       required: true,
     },
     tokens: { type: Number, required: true, min: 0 },

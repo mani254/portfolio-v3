@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { articleBlocks } from '@/blocks'
 import { seoField } from '@/fields/seo'
 import { slugField } from '@/fields/slug'
+import { validateHttpUrl } from '@/utilities/validation'
 import { articlesAccess } from './access'
 import { articlesHooks } from './hooks'
 
@@ -79,6 +80,7 @@ export const Articles: CollectionConfig = {
               name: 'sections',
               label: 'Article Sections (Modular Content)',
               type: 'array',
+              required: true,
               minRows: 1,
               labels: {
                 singular: 'Section',
@@ -247,6 +249,7 @@ export const Articles: CollectionConfig = {
                       name: 'sourceUrl',
                       label: 'Original Source URL',
                       type: 'text',
+                      validate: validateHttpUrl,
                       admin: {
                         width: '50%',
                         placeholder: 'https://...',

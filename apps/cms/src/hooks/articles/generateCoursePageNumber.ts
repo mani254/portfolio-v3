@@ -1,4 +1,5 @@
 import type { CollectionBeforeChangeHook } from 'payload'
+import { APIError } from 'payload'
 import { allocateCourseLessonNumber } from '@/utilities/courseSequence'
 
 /**
@@ -65,7 +66,12 @@ export const generateCoursePageNumber: CollectionBeforeChangeHook = async ({
     : rawCourse
 
   if (!courseId) {
-    throw new Error('Course lesson cannot be published without selecting a parent Course.')
+    throw new APIError(
+      'Course lesson cannot be published without selecting a parent Course.',
+      400,
+      undefined,
+      true,
+    )
   }
 
   // Atomically allocate the next lesson sequence number

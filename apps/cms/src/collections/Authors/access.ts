@@ -6,9 +6,8 @@ export const authorsAccess = {
   read: anyone,
   create: isEditor,
   update: ({ req: { user } }) => {
-    if (!user) return false
+    if (!user || user.isActive === false) return false
     if (user.role === 'admin' || user.role === 'editor') return true
-    // Author can update their own author profile if linked
     return {
       linkedUser: {
         equals: user.id,

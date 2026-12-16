@@ -1,11 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { escapeHtml, type SendContactEmailRequest } from '@org/shared';
 import nodemailer, { Transporter } from 'nodemailer';
 
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private transporter!: Transporter;
+  private readonly isConfigured: boolean;
+  private readonly mailFrom: string;
+  private readonly contactRecipient: string;
 
   constructor(private readonly configService: ConfigService) {
     const host =
@@ -13,6 +22,13 @@ export class MailService {
     const port = this.configService.get<number>('mail.port') || 587;
     const user = this.configService.get<string>('mail.user') || '';
     const pass = this.configService.get<string>('mail.apiKey') || '';
+    this.mailFrom =
+      this.configService.get<string>('mail.from') ||
+      '"Manidev Portfolio" <no-reply@manidev.in>';
+    this.contactRecipient =
+      this.configService.get<string>('mail.contactRecipient') ||
+      'msmanikanta25@gmail.com';
+    this.isConfigured = Boolean(user && pass);
 
     this.transporter = nodemailer.createTransport({
       host,
@@ -23,6 +39,10 @@ export class MailService {
         pass,
       },
     });
+  }
+
+  getIsConfigured(): boolean {
+    return this.isConfigured;
   }
 
   async sendOtpEmail(
@@ -80,6 +100,60 @@ export class MailService {
     } catch (error) {
       this.logger.error(`Failed to send OTP email to ${email}:`, error);
       return false;
+    }
+  }
+
+  async sendContactEmail(dto: SendContactEmailRequest): Promise<void> {
+    if (!this.isConfigured) {
+      throw new ServiceUnavailableException(
+        'Contact email service is currently not configured.',
+      );
+    }
+
+    const safeName = escapeHtml(dto.name, 'Not provided');
+    const safeEmail = escapeHtml(dto.email, 'Not provided');
+    const safePhone = escapeHtml(dto.phoneNo, 'Not provided');
+    const safeTopic = escapeHtml(dto.topic, 'General Inquiry');
+    const safeCompany = escapeHtml(dto.company, 'Not provided');
+    const safeCountry = escapeHtml(dto.country, 'Not provided');
+    const safeMessage = escapeHtml(dto.message, 'Not provided').replace(
+      /\n/g,
+      '<br />',
+    );
+
+    const html = `
+      <div style="max-width: 600px; margin: auto; background-color: #ffffff; padding: 24px; border-radius: 10px; border: 1px solid #e5e7eb; font-family: Arial, sans-serif;">
+        <h2 style="font-size: 20px; color: #111827; margin: 0 0 16px;">New Portfolio Contact Submission</h2>
+        <div style="font-size: 14px; line-height: 1.6; color: #374151;">
+          <p><strong>Name:</strong> ${safeName}</p>
+          <p><strong>Email:</strong> ${safeEmail}</p>
+          <p><strong>Phone:</strong> ${safePhone}</p>
+          <p><strong>Topic:</strong> ${safeTopic}</p>
+          <p><strong>Company / Team:</strong> ${safeCompany}</p>
+          <p><strong>Country:</strong> ${safeCountry}</p>
+          <p><strong>Message:</strong><br />${safeMessage}</p>
+        </div>
+      </div>
+    `;
+
+    try {
+      const info = await this.transporter.sendMail({
+        from: this.mailFrom,
+        to: this.contactRecipient,
+        replyTo: dto.email,
+        subject: `[Portfolio Contact] ${dto.topic} — ${dto.name}`,
+        html,
+      });
+
+      this.logger.log(
+        `Contact inquiry sent from ${dto.email} (MessageId: ${info.messageId})`,
+      );
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Unknown error';
+      this.logger.error(`Failed to send contact email from ${dto.email}: ${msg}`);
+      throw new InternalServerErrorException(
+        'Failed to deliver contact message. Please try again later.',
+      );
     }
   }
 }

@@ -11,6 +11,7 @@ import {
 import { UserRepository } from '@org/dal';
 import { WS_EVENTS } from '@org/shared';
 import { Server, Socket } from 'socket.io';
+import { toWebHeaders } from '../../common';
 import { AiService } from '../ai/ai.service';
 import { auth } from '../auth/better-auth.config';
 import { ChatService } from './chat.service';
@@ -22,10 +23,6 @@ interface ChatSocketIdentity {
 
 @WebSocketGateway({
   namespace: '/chat',
-  cors: {
-    origin: true,
-    credentials: true,
-  },
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(ChatGateway.name);
@@ -46,17 +43,17 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const rawSessionId =
       (handshake.auth?.['sessionId'] as string | undefined) ||
       (handshake.query?.['sessionId'] as string | undefined);
+    const trimmedSessionId = rawSessionId?.trim();
     const token =
       (handshake.auth?.['token'] as string | undefined) ||
       handshake.headers?.['authorization']?.replace('Bearer ', '') ||
       (handshake.query?.['token'] as string | undefined);
 
-    if (token) {
+    if (token || handshake.headers.cookie) {
       try {
-        const headers = new Headers();
-        headers.append('authorization', `Bearer ${token}`);
-        if (handshake.headers.cookie) {
-          headers.append('cookie', handshake.headers.cookie);
+        const headers = toWebHeaders(handshake.headers);
+        if (token) {
+          headers.set('authorization', `Bearer ${token}`);
         }
         const session = await auth.api.getSession({ headers });
         if (session?.user) {
@@ -69,19 +66,24 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
               : null);
 
           if (user) {
+            const safeSession =
+              trimmedSessionId && !trimmedSessionId.startsWith('user:')
+                ? trimmedSessionId
+                : `user:${user._id}`;
             return {
-              sessionId: rawSessionId?.trim() || `user:${user._id}`,
+              sessionId: safeSession,
               userId: user._id,
             };
           }
         }
       } catch {
-        // Fall through to anonymous sessionId if provided
+        // Invalid token/cookie — fall through only if an anonymous (non-user:) sessionId was sent
       }
     }
 
-    if (rawSessionId && rawSessionId.trim().length > 0) {
-      return { sessionId: rawSessionId.trim() };
+    // Never allow an unauthenticated client to claim a `user:*` session namespace
+    if (trimmedSessionId && !trimmedSessionId.startsWith('user:')) {
+      return { sessionId: trimmedSessionId };
     }
 
     return null;
@@ -303,7 +305,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     aiModel: string,
   ): Promise<void> {
     const acquired = await this.chatService.acquireAiLock(chatId);
-    if (!acquired) return;
+    if (!acquired) {
+      this.server.to(chatId).emit(WS_EVENTS.WS_ERROR, {
+        code: 'AI_BUSY',
+        message: 'Jarvis is still finishing the previous response.',
+      });
+      return;
+    }
 
     this.server.to(chatId).emit(WS_EVENTS.CHAT_AI_THINKING, {
       chatId,
@@ -326,7 +334,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             });
             isFirstChunk = false;
           }
-          this.server.to(chatId).emit('chat:ai:chunk', {
+          this.server.to(chatId).emit(WS_EVENTS.CHAT_AI_CHUNK, {
             chatId,
             messageId: streamId,
             delta,

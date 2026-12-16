@@ -45,14 +45,25 @@ const remotePatterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
   },
 ];
 
-const r2PublicUrl = process.env.CLOUDFLARE_R2_PUBLIC_URL;
-if (r2PublicUrl) {
+for (const optionalUrl of [
+  process.env.CLOUDFLARE_R2_PUBLIC_URL,
+  process.env.NEXT_PUBLIC_CMS_URL,
+  process.env.CMS_URL,
+]) {
+  if (!optionalUrl) continue;
   try {
-    const parsed = new URL(r2PublicUrl);
-    remotePatterns.push({
-      protocol: parsed.protocol.replace(":", "") as "http" | "https",
-      hostname: parsed.hostname,
-    });
+    const parsed = new URL(optionalUrl);
+    const protocol = parsed.protocol.replace(":", "") as "http" | "https";
+    if (
+      !remotePatterns.some(
+        (p) => p.hostname === parsed.hostname && p.protocol === protocol
+      )
+    ) {
+      remotePatterns.push({
+        protocol,
+        hostname: parsed.hostname,
+      });
+    }
   } catch {
     // Ignore invalid optional URL
   }

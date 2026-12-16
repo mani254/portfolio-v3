@@ -2,13 +2,13 @@ import type { Access, FieldAccess } from 'payload'
 import { isAdmin } from '../../access/isAdmin.ts'
 
 /**
- * Admins can access all operations; users can update their own accounts.
+ * Active admins can access all operations; active users can read/update their own accounts.
  */
 export const usersAccess = {
   admin: ({ req: { user } }) => Boolean(user && user.isActive !== false),
   create: isAdmin,
   read: ({ req: { user } }) => {
-    if (!user) return false
+    if (!user || user.isActive === false) return false
     if (user.role === 'admin' || user.role === 'editor') return true
     return {
       id: {
@@ -17,7 +17,7 @@ export const usersAccess = {
     }
   },
   update: ({ req: { user } }) => {
-    if (!user) return false
+    if (!user || user.isActive === false) return false
     if (user.role === 'admin') return true
     return {
       id: {
@@ -29,8 +29,9 @@ export const usersAccess = {
 } satisfies { [key: string]: Access }
 
 /**
- * Field-level access ensuring ONLY administrators can alter user roles or account activation status.
+ * Field-level access ensuring ONLY active administrators can alter user roles,
+ * linked author profiles, or account activation status.
  */
 export const adminOnlyFieldAccess: FieldAccess = ({ req: { user } }) => {
-  return Boolean(user && user.role === 'admin')
+  return Boolean(user && user.isActive !== false && user.role === 'admin')
 }

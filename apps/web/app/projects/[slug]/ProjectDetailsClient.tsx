@@ -8,7 +8,7 @@ import { Accordion } from "@/components/ui/accordion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PortfolioProject } from "@/lib/cms";
 import ProjectCarousel from "./ProjectCarousel";
 
@@ -30,17 +30,18 @@ export default function ProjectDetailsClient({
   const hasRichText = (val?: { root?: { children?: unknown[] } } | null) =>
     Boolean(val?.root?.children?.length);
 
-  const sections: Section[] = [
-    { id: "overview", label: "Overview", condition: true },
-    { id: "screenshots", label: "Screenshots", condition: !!(project.mainImage || project.additionalImage1 || project.additionalImage2) },
-    { id: "key-features", label: "Key Features", condition: !!project.keyFeatures && project.keyFeatures.length > 0 },
-    { id: "role", label: "Role & Responsibilities", condition: hasRichText(project.roleDescription) },
-    { id: "description", label: "Description", condition: hasRichText(project.description) },
-    { id: "tech-stack", label: "Tech Stack Detail", condition: !!project.techStackDetails && project.techStackDetails.length > 0 },
-    { id: "challenges-learnings", label: "Challenges & Learnings", condition: !!project.challengesAndLearnings && project.challengesAndLearnings.length > 0 },
-  ];
-
-  const visibleSections = sections.filter((s) => s.condition);
+  const visibleSections = useMemo(() => {
+    const list: Section[] = [
+      { id: "overview", label: "Overview", condition: true },
+      { id: "screenshots", label: "Screenshots", condition: !!(project.mainImage || project.additionalImage1 || project.additionalImage2) },
+      { id: "key-features", label: "Key Features", condition: !!project.keyFeatures && project.keyFeatures.length > 0 },
+      { id: "role", label: "Role & Responsibilities", condition: hasRichText(project.roleDescription) },
+      { id: "description", label: "Description", condition: hasRichText(project.description) },
+      { id: "tech-stack", label: "Tech Stack Detail", condition: !!project.techStackDetails && project.techStackDetails.length > 0 },
+      { id: "challenges-learnings", label: "Challenges & Learnings", condition: !!project.challengesAndLearnings && project.challengesAndLearnings.length > 0 },
+    ];
+    return list.filter((s) => s.condition);
+  }, [project]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(

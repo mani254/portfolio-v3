@@ -4,6 +4,7 @@ export * from './auth/index.js';
 export * from './socket/index.js';
 export * from './chat/index.js';
 export * from './chunks/index.js';
+export * from './contact/index.js';
 
 // Payload CMS Types
 export type {

@@ -44,6 +44,10 @@ export const Users: CollectionConfig = {
       type: 'relationship',
       relationTo: 'authors',
       maxDepth: 1,
+      access: {
+        update: adminOnlyFieldAccess,
+        create: adminOnlyFieldAccess,
+      },
       admin: {
         description: 'Public author profile associated with this CMS user.',
       },

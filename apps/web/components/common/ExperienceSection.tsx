@@ -4,7 +4,12 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import React, { useState } from "react";
-import type { LexicalRichText, PortfolioExperience } from "@/lib/cms";
+import type { PortfolioExperience } from "@/lib/cms";
+import {
+  calculateDuration,
+  formatMonthYear,
+  parseExperienceDescription,
+} from "@org/internal-sdk";
 import { CompanyLogo } from "./CompanyLogo";
 import SectionHeader, { HighlightPill } from "./SectionHeader";
 import { TechIcon } from "./TechIcon";
@@ -44,89 +49,6 @@ const EXPERIENCE_TECH_MAP: Record<string, string[]> = {
     "REST APIs",
   ],
 };
-
-function formatMonthYear(dateStr?: string): string {
-  if (!dateStr) return "Present";
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return dateStr;
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  return `${month}.${year}`;
-}
-
-function calculateDuration(startDateStr: string, endDateStr?: string): string {
-  const start = new Date(startDateStr);
-  const end = endDateStr ? new Date(endDateStr) : new Date();
-
-  if (isNaN(start.getTime())) return "";
-
-  let months =
-    (end.getFullYear() - start.getFullYear()) * 12 +
-    (end.getMonth() - start.getMonth()) +
-    1;
-  if (months <= 0) months = 1;
-
-  const years = Math.floor(months / 12);
-  const remainingMonths = months % 12;
-
-  const parts: string[] = [];
-  if (years > 0) parts.push(`${years} yr${years > 1 ? "s" : ""}`);
-  if (remainingMonths > 0)
-    parts.push(`${remainingMonths} mo${remainingMonths > 1 ? "s" : ""}`);
-
-  return parts.join(" ") || "1 mo";
-}
-
-interface LexicalNodeLike {
-  type?: string;
-  text?: string;
-  children?: LexicalNodeLike[];
-}
-
-function extractLexicalText(node?: LexicalNodeLike): string {
-  if (!node) return "";
-  if (typeof node.text === "string") return node.text;
-  if (!Array.isArray(node.children)) return "";
-  return node.children.map(extractLexicalText).join("");
-}
-
-function parseExperienceDescription(description?: LexicalRichText) {
-  const children = description?.root?.children as LexicalNodeLike[] | undefined;
-  if (!children || !Array.isArray(children)) {
-    return { summary: null, bullets: [] as string[] };
-  }
-
-  let summary: string | null = null;
-  const bullets: string[] = [];
-
-  for (const node of children) {
-    if (node.type === "list" && Array.isArray(node.children)) {
-      for (const item of node.children) {
-        const text = extractLexicalText(item).trim();
-        if (text && text.toLowerCase() !== "key contributions:" && text.toLowerCase() !== "key contributions") {
-          bullets.push(text);
-        }
-      }
-      continue;
-    }
-
-    const text = extractLexicalText(node).trim();
-    if (!text) continue;
-
-    const lower = text.toLowerCase();
-    if (lower === "key contributions:" || lower === "key contributions") {
-      continue;
-    }
-
-    if (!summary) {
-      summary = text;
-    } else {
-      bullets.push(text);
-    }
-  }
-
-  return { summary, bullets };
-}
 
 interface ExperienceSectionProps {
   experiences?: PortfolioExperience[];

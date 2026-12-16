@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 
 import multipart from '@fastify/multipart';
-import fastifyStatic from '@fastify/static';
 import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -9,9 +8,7 @@ import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import * as fs from 'fs';
 import { Logger as PinoLogger } from 'nestjs-pino';
-import * as path from 'path';
 
 import { connectDatabase } from '@org/dal';
 import { AppModule } from './app/app.module';
@@ -64,20 +61,14 @@ async function bootstrap(): Promise<void> {
   }
 
   // ── 4. Connect to MongoDB via @org/dal (single connection for the app) ────
-  await connectDatabase(dbUri);
+  const serverSelectionTimeoutMS =
+    config.get<number>('database.serverSelectionTimeoutMS') ?? 5000;
+  await connectDatabase(dbUri, { serverSelectionTimeoutMS });
 
   // ── 4.1 Register @fastify/multipart for file uploads ─────────────────────
   await app.register(multipart as never, {
     limits: { fileSize: 50 * 1024 * 1024, files: 10 }, // 50MB per file, max 10 files
   });
-
-  // ── 4.2 Serve /uploads directory as static files (disabled — documents moved to Cloudflare) ──
-  // const uploadsDir = path.join(process.cwd(), 'uploads');
-  // if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-  // await app.register(fastifyStatic as never, {
-  //   root: uploadsDir,
-  //   prefix: '/uploads/',
-  // });
 
   // ── 5. CORS — origin from config, never hardcoded ─────────────────────────
   app.enableCors({

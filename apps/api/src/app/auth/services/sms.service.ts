@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { SmsProvider } from '@org/shared';
 
@@ -20,7 +20,7 @@ export class SmsService {
   normalizePhoneNumber(phone: string): string {
     const cleaned = phone.replace(/[\s().-]/g, '');
     if (!/^\+[1-9]\d{7,14}$/.test(cleaned)) {
-      throw new Error(
+      throw new BadRequestException(
         'Invalid phone number format. Please provide a valid E.164 international phone number (e.g., +14155552671).',
       );
     }

@@ -73,8 +73,6 @@ export type RawOtpDocument = InferSchemaType<typeof otpSchema> & {
   updatedAt: Date;
 };
 
-export const OtpModel = model<RawOtpDocument>(
-  'Otp',
-  otpSchema,
-  DB_COLLECTIONS.OTPS,
-);
+export const OtpModel =
+  (mongoose.models['Otp'] as mongoose.Model<RawOtpDocument> | undefined) ??
+  model<RawOtpDocument>('Otp', otpSchema, DB_COLLECTIONS.OTPS);

@@ -1,9 +1,11 @@
+import mongoose from 'mongoose';
 import type { CreateChatInput } from '@org/shared';
 import { type ChatEntity, toChatEntity } from './chat.entity.js';
 import { ChatModel, type RawChatDocument } from './chat.schema.js';
 
 export class ChatRepository {
   async findById(id: string): Promise<ChatEntity | null> {
+    if (!mongoose.isValidObjectId(id)) return null;
     const doc = await ChatModel.findById(id).lean<RawChatDocument>().exec();
     return doc ? toChatEntity(doc) : null;
   }
@@ -12,6 +14,7 @@ export class ChatRepository {
     chatId: string,
     sessionId: string,
   ): Promise<ChatEntity | null> {
+    if (!mongoose.isValidObjectId(chatId)) return null;
     const doc = await ChatModel.findOne({ _id: chatId, sessionId })
       .lean<RawChatDocument>()
       .exec();
@@ -61,8 +64,13 @@ export class ChatRepository {
   }
 
   async resetChatCounters(chatId: string): Promise<void> {
+    if (!mongoose.isValidObjectId(chatId)) return;
     await ChatModel.findByIdAndUpdate(chatId, {
       $set: { messageCount: 0, lastMessage: null },
     }).exec();
+  }
+
+  async countAll(): Promise<number> {
+    return ChatModel.countDocuments().exec();
   }
 }

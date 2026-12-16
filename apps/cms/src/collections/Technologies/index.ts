@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { portfolioAccess } from '@/access/portfolioAccess'
+import { assertTechnologyNotReferenced } from '@/utilities/referentialIntegrity'
 
 export const Technologies: CollectionConfig = {
   slug: 'technologies',
@@ -9,6 +10,13 @@ export const Technologies: CollectionConfig = {
     group: 'Portfolio',
   },
   access: portfolioAccess,
+  hooks: {
+    beforeDelete: [
+      async ({ req, id }) => {
+        await assertTechnologyNotReferenced(req, id)
+      },
+    ],
+  },
   fields: [
     {
       name: 'title',

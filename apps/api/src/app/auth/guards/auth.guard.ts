@@ -5,8 +5,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { FastifyRequest } from 'fastify';
 import { type UserEntity, UserRepository } from '@org/dal';
+import type { FastifyRequest } from 'fastify';
+import { IS_OPTIONAL_AUTH_KEY, toWebHeaders } from '../../../common';
 import { auth } from '../better-auth.config';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
@@ -26,26 +27,20 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
+    const isOptionalAuth = this.reflector.getAllAndOverride<boolean>(
+      IS_OPTIONAL_AUTH_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+
     const request = context
       .switchToHttp()
-      .getRequest<FastifyRequest & { user?: unknown }>();
+      .getRequest<FastifyRequest & { user?: UserEntity }>();
 
     try {
-      const headers = new Headers();
-      for (const [key, value] of Object.entries(request.headers)) {
-        if (typeof value === 'string') {
-          headers.append(key, value);
-        } else if (Array.isArray(value)) {
-          for (const item of value) {
-            headers.append(key, item);
-          }
-        }
-      }
+      const headers = toWebHeaders(request.headers);
 
       // Session verification via Better Auth API (supports cookies & Authorization Bearer header)
-      const session = await auth.api.getSession({
-        headers,
-      });
+      const session = await auth.api.getSession({ headers });
 
       if (session?.user) {
         let userEntity: UserEntity | null = null;
@@ -63,9 +58,16 @@ export class AuthGuard implements CanActivate {
         }
       }
     } catch {
+      if (isOptionalAuth) {
+        return true;
+      }
       throw new UnauthorizedException(
         'Authentication session expired or invalid',
       );
+    }
+
+    if (isOptionalAuth) {
+      return true;
     }
 
     throw new UnauthorizedException(

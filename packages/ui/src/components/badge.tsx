@@ -2,7 +2,13 @@ import * as React from 'react';
 import { cn } from '../lib/utils';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'default' | 'secondary' | 'outline' | 'success' | 'destructive';
+  variant?:
+    | 'default'
+    | 'secondary'
+    | 'outline'
+    | 'success'
+    | 'warning'
+    | 'destructive';
 }
 
 export function Badge({
@@ -16,6 +22,7 @@ export function Badge({
     secondary: 'bg-zinc-100 text-zinc-800 border-zinc-200/60',
     outline: 'bg-transparent text-zinc-700 border-zinc-300',
     success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    warning: 'bg-amber-50 text-amber-700 border-amber-200',
     destructive: 'bg-rose-50 text-rose-700 border-rose-200',
   }[variant];
 

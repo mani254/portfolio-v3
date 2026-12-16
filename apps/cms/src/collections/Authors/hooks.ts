@@ -1,21 +1,32 @@
 import type { CollectionConfig } from 'payload'
 import { generateUniqueSlug } from '@/utilities/slug'
+import { assertAuthorNotReferenced } from '@/utilities/referentialIntegrity'
 
 export const authorsHooks: CollectionConfig['hooks'] = {
   beforeValidate: [
     async ({ data, req, operation, originalDoc }) => {
       if (!data) return data
 
-      // If slug is provided and modified, or empty, ensure valid and unique slug
-      if (data.name && (!data.slug || (operation === 'create' && !data.slug))) {
+      const sourceName = data.name || originalDoc?.name
+      if (
+        sourceName &&
+        (!data.slug ||
+          operation === 'create' ||
+          (data.slug && data.slug !== originalDoc?.slug))
+      ) {
         data.slug = await generateUniqueSlug({
           collection: 'authors',
           payload: req.payload,
-          slug: data.slug || data.name,
+          slug: data.slug || sourceName,
           docId: originalDoc?.id,
         })
       }
       return data
+    },
+  ],
+  beforeDelete: [
+    async ({ req, id }) => {
+      await assertAuthorNotReferenced(req, id)
     },
   ],
 }

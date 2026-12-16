@@ -1,4 +1,11 @@
-import { Controller, Get, HttpCode, HttpStatus, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -9,10 +16,12 @@ import {
 import type { UserEntity } from '@org/dal';
 import type { UserSummary } from '@org/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AdminGuard } from '../auth/guards/admin.guard';
 import { UserService } from './user.service';
 
 @ApiTags('User')
 @ApiBearerAuth('access-token')
+@UseGuards(AdminGuard)
 @Controller({ path: 'users', version: '1' })
 export class UserController {
   constructor(private readonly userService: UserService) {}

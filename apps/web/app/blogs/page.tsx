@@ -18,7 +18,8 @@ interface BlogsPageProps {
 
 export default async function BlogsPage({ searchParams }: BlogsPageProps) {
   const resolvedSearchParams = await searchParams;
-  const page = parseInt(resolvedSearchParams.page || "1", 10);
+  const rawPage = parseInt(resolvedSearchParams.page || "1", 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
   const category = resolvedSearchParams.category || "";
   const limit = 6;
 

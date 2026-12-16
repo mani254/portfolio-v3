@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import type { Payload } from 'payload'
 
 interface CourseDoc {
@@ -103,6 +104,7 @@ export const allocateCourseLessonNumber = async ({
         sort: '-pageNumber',
         limit: 1,
         depth: 0,
+        overrideAccess: true,
       })
 
       const firstDoc = highestExisting.docs[0] as { pageNumber?: number } | undefined
@@ -110,6 +112,11 @@ export const allocateCourseLessonNumber = async ({
         firstDoc && typeof firstDoc.pageNumber === 'number'
           ? firstDoc.pageNumber
           : 0
+
+      const rawCourseFilterId =
+        typeof courseId === 'string' && mongoose.isValidObjectId(courseId)
+          ? new mongoose.Types.ObjectId(courseId)
+          : courseId
 
       // Execute atomic MongoDB increment
       let updatedCourse: CourseDoc | null = null
@@ -126,7 +133,7 @@ export const allocateCourseLessonNumber = async ({
       } else if (connection) {
         const collection = connection.collection('courses')
         const result = await collection.findOneAndUpdate(
-          { _id: courseId },
+          { _id: rawCourseFilterId },
           { $inc: { lessonSequence: 1 } },
           { returnDocument: 'after' },
         )
@@ -135,18 +142,22 @@ export const allocateCourseLessonNumber = async ({
 
       let allocatedNumber = updatedCourse?.lessonSequence
 
-      // If the allocated number is behind existing published lessons (e.g. sequence was 0 but lessons 1..3 existed)
+      // If the allocated number is behind existing published lessons (e.g. sequence was 0 but lessons 1..7 existed)
       if (!allocatedNumber || allocatedNumber <= maxExistingPageNumber) {
         const nextTarget = maxExistingPageNumber + 1
 
         if (coursesModel && typeof coursesModel.findByIdAndUpdate === 'function') {
           await coursesModel
-            .findByIdAndUpdate(courseId, { $set: { lessonSequence: nextTarget } }, { new: true })
+            .findByIdAndUpdate(
+              courseId,
+              { $set: { lessonSequence: nextTarget } },
+              { new: true },
+            )
             .exec()
         } else if (connection) {
           const collection = connection.collection('courses')
           await collection.findOneAndUpdate(
-            { _id: courseId },
+            { _id: rawCourseFilterId, lessonSequence: { $lt: nextTarget } },
             { $set: { lessonSequence: nextTarget } },
           )
         }

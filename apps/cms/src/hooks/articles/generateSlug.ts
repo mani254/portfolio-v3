@@ -15,8 +15,13 @@ export const generateArticleSlug: CollectionBeforeValidateHook = async ({
 
   const sourceTitle = data.title || originalDoc?.title
 
-  // If slug is provided and modified, or empty, ensure valid and unique slug
-  if (sourceTitle && (!data.slug || (operation === 'create' && !data.slug))) {
+  // Ensure valid and unique slug on create, when cleared, or when explicitly edited
+  if (
+    sourceTitle &&
+    (!data.slug ||
+      operation === 'create' ||
+      (data.slug && data.slug !== originalDoc?.slug))
+  ) {
     data.slug = await generateUniqueSlug({
       collection: 'articles',
       payload: req.payload,

@@ -10,6 +10,8 @@ export const DB_COLLECTIONS = {
   CHATS: 'chats',
   MESSAGES: 'messages',
   RATE_LIMITS: 'rate_limits',
+  SESSIONS: 'sessions',
+  ACCOUNTS: 'accounts',
 } as const;
 
 export type DbCollection = (typeof DB_COLLECTIONS)[keyof typeof DB_COLLECTIONS];

@@ -29,6 +29,14 @@ class MailEnv {
   @IsOptional()
   @IsString()
   SMTP_PASS?: string;
+
+  @IsOptional()
+  @IsString()
+  CONTACT_RECIPIENT_EMAIL?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_FROM?: string;
 }
 
 function validate(config: Record<string, unknown>) {
@@ -49,5 +57,7 @@ export default registerAs('mail', () => {
     port: env.SMTP_PORT,
     user: env.SMTP_USER,
     apiKey: env.SIB_API_KEY || env.SMTP_PASS,
+    contactRecipient: env.CONTACT_RECIPIENT_EMAIL || 'msmanikanta25@gmail.com',
+    from: env.MAIL_FROM || '"Manidev Portfolio" <no-reply@manidev.in>',
   };
 });

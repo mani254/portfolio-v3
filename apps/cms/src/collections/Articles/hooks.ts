@@ -9,28 +9,60 @@ import {
   handleArticlePublishing,
 } from '@/hooks/articles'
 
+function extractRelationId(val: unknown): string | number | undefined {
+  if (typeof val === 'object' && val !== null && 'id' in val) {
+    return (val as { id: string | number }).id
+  }
+  if (typeof val === 'string' || typeof val === 'number') {
+    return val
+  }
+  return undefined
+}
+
 export const articlesHooks: CollectionConfig['hooks'] = {
   beforeValidate: [
-    // 1. Author role security guard: prevent authors from altering author ownership or publishing directly
-    async ({ data, req, operation, originalDoc }) => {
+    // 1. Author role security guard: enforce ownership & editorial publishing workflow
+    async ({ data, req, operation }) => {
       if (!data) return data
       const user = req.user
 
       if (user && user.role === 'author') {
-        const userAuthorId = typeof user.authorProfile === 'object' && user.authorProfile !== null
-          ? (user.authorProfile as { id: string | number }).id
-          : user.authorProfile
+        const userAuthorId = extractRelationId(user.authorProfile)
 
-        // Force author to be the requesting user's author profile
-        if (operation === 'create' && userAuthorId) {
-          data.author = userAuthorId
-        } else if (operation === 'update' && data.author && String(data.author) !== String(userAuthorId)) {
-          throw new APIError('Authors are not permitted to transfer article ownership to another author.', 403, undefined, true)
+        if (!userAuthorId) {
+          throw new APIError(
+            'Your account is not linked to an Author profile. Contact an administrator before creating or editing articles.',
+            403,
+            undefined,
+            true,
+          )
         }
 
-        // Prevent author from directly publishing
-        if (data._status === 'published' && originalDoc?._status !== 'published') {
-          throw new APIError('Authors cannot publish articles directly. Please submit for editorial review as a draft.', 403, undefined, true)
+        const incomingAuthorId = extractRelationId(data.author)
+
+        if (operation === 'create') {
+          data.author = userAuthorId
+        } else if (
+          operation === 'update' &&
+          incomingAuthorId !== undefined &&
+          String(incomingAuthorId) !== String(userAuthorId)
+        ) {
+          throw new APIError(
+            'Authors are not permitted to transfer article ownership to another author.',
+            403,
+            undefined,
+            true,
+          )
+        }
+
+        // Prevent author from publishing or pushing live edits directly
+        if (data._status === 'published') {
+          throw new APIError(
+            'Authors cannot publish articles directly. Please submit for editorial review as a draft.',
+            403,
+            undefined,
+            true,
+          )
         }
       }
 
@@ -58,4 +90,3 @@ export const articlesHooks: CollectionConfig['hooks'] = {
     handleArticlePublishing,
   ],
 }
-

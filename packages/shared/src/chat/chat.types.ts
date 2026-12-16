@@ -9,7 +9,8 @@ export type RateLimitAction =
   | 'send_message'
   | 'create_chat'
   | 'auth_attempt'
-  | 'file_upload';
+  | 'file_upload'
+  | 'contact_submit';
 
 export interface MessageAttachment {
   url: string;

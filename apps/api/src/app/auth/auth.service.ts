@@ -7,12 +7,12 @@ import {
 } from '@nestjs/common';
 import type { UserEntity } from '@org/dal';
 import {
+  AuthSessionRepository,
   generateAccessibleColor,
   OtpRepository,
   UserRepository,
 } from '@org/dal';
 import { hashPassword } from 'better-auth/crypto';
-import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import { MailService } from '../mail/mail.service';
 import { RedisPresenceService } from '../redis/redis-presence.service';
@@ -45,6 +45,7 @@ export class AuthService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly otpRepository: OtpRepository,
+    private readonly authSessionRepository: AuthSessionRepository,
     private readonly mailService: MailService,
     private readonly smsService: SmsService,
     private readonly googleAuthService: GoogleAuthService,
@@ -94,23 +95,11 @@ export class AuthService {
     ipAddress?: string,
     userAgent?: string,
   ): Promise<string> {
-    const sessionToken = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
-    const db = mongoose.connection.db;
-
-    if (db) {
-      await db.collection('sessions').insertOne({
-        userId,
-        token: sessionToken,
-        expiresAt,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        ipAddress: ipAddress || null,
-        userAgent: userAgent || null,
-      });
-    }
-
-    return sessionToken;
+    return this.authSessionRepository.createSession(
+      userId,
+      ipAddress,
+      userAgent,
+    );
   }
 
   /**
@@ -141,7 +130,13 @@ export class AuthService {
     } else if (dto.purpose === 'forgot_password') {
       const userExists = await this.userRepository.findByEmail(email);
       if (!userExists) {
-        throw new NotFoundException('No account found with this email address');
+        // Return generic response to prevent email enumeration
+        return {
+          message:
+            'If an account exists for this email, an OTP code has been sent.',
+          expiresInSeconds: 600,
+          email,
+        };
       }
     }
 
@@ -378,10 +373,14 @@ export class AuthService {
   async logout(
     userId?: string,
     headers?: Headers,
-  ): Promise<MessageResponseDto> {
+  ): Promise<{ result: MessageResponseDto; setCookies: string[] }> {
+    const setCookies: string[] = [];
     try {
       if (headers) {
-        await auth.api.signOut({ headers });
+        const res = await auth.api.signOut({ headers, asResponse: true });
+        if (res && typeof res.headers.getSetCookie === 'function') {
+          setCookies.push(...res.headers.getSetCookie());
+        }
       }
     } catch (err: unknown) {
       this.logger.warn(
@@ -390,14 +389,15 @@ export class AuthService {
     }
 
     if (userId) {
-      // Set offline in Redis & MongoDB
       await this.redisPresenceService.setUserOffline(userId);
-      await this.userRepository.setOnlineStatus(userId, false);
     }
 
     return {
-      message: 'Logged out successfully',
-      success: true,
+      result: {
+        message: 'Logged out successfully',
+        success: true,
+      },
+      setCookies,
     };
   }
 
@@ -408,7 +408,6 @@ export class AuthService {
     // 1. Cryptographically verify Google ID token with Google's official keys
     const verified = await this.googleAuthService.verifyIdToken(dto.idToken);
     const email = verified.email;
-    const db = mongoose.connection.db;
 
     this.logger.log(`Google authentication verified for: ${email}`);
 
@@ -418,41 +417,23 @@ export class AuthService {
     if (userEntity) {
       // SCENARIO: Existing user
       if (!userEntity.emailVerified) {
-        // Prevent Account Takeover: If an existing account had an unverified email,
-        // Google's cryptographic verification proves genuine ownership.
-        // We purge unverified password credentials to prevent an unauthorized takeover
-        // by whoever previously attempted unverified registration.
         this.logger.warn(
           `Upgrading unverified account ${email} to verified via Google Sign-In. Purging unverified credentials.`,
         );
-        if (db) {
-          await db.collection('accounts').deleteMany({
-            userId: userEntity._id.toString(),
-            providerId: 'credential',
-          });
-        }
+        await this.authSessionRepository.deleteAccountsByProvider(
+          userEntity._id.toString(),
+          'credential',
+        );
       }
 
-      // Link Google provider in accounts collection if not already present
-      if (db) {
-        const existingGoogleAccount = await db.collection('accounts').findOne({
-          userId: userEntity._id.toString(),
-          providerId: 'google',
-        });
-
-        if (!existingGoogleAccount) {
-          await db.collection('accounts').insertOne({
-            userId: userEntity._id.toString(),
-            accountId: verified.sub,
-            providerId: 'google',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          });
-          this.logger.log(`Linked Google account for user: ${email}`);
-        }
+      const linked = await this.authSessionRepository.ensureGoogleAccountLinked(
+        userEntity._id.toString(),
+        verified.sub,
+      );
+      if (linked) {
+        this.logger.log(`Linked Google account for user: ${email}`);
       }
 
-      // Preserve credentials status: if user already had credentials, provider is now 'both'
       const updatedProvider =
         userEntity.provider === 'credentials' ? 'both' : userEntity.provider;
 
@@ -478,16 +459,10 @@ export class AuthService {
         role: 'user',
       });
 
-      // Insert account record in accounts collection
-      if (db) {
-        await db.collection('accounts').insertOne({
-          userId: userEntity._id.toString(),
-          accountId: verified.sub,
-          providerId: 'google',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-      }
+      await this.authSessionRepository.ensureGoogleAccountLinked(
+        userEntity._id.toString(),
+        verified.sub,
+      );
     }
 
     // 3. Mint a valid Better Auth session token
@@ -505,9 +480,6 @@ export class AuthService {
 
   /**
    * 8. Forgot Password & Credential Management
-   *
-   * Securely resets password in Better Auth 'accounts' collection with Better Auth's password hash,
-   * invalidates active sessions to prevent hijacked sessions, and consumes the OTP.
    */
   async forgotPassword(
     dto: ForgotPasswordRequestDto,
@@ -529,47 +501,26 @@ export class AuthService {
       );
     }
 
-    // Hash password using Better Auth's official password hashing engine
     const hashedPassword = await hashPassword(dto.newPassword);
-    const db = mongoose.connection.db;
-
-    if (db) {
-      const existingAccount = await db.collection('accounts').findOne({
-        userId: userEntity._id.toString(),
-        providerId: 'credential',
-      });
-
-      if (existingAccount) {
-        await db
-          .collection('accounts')
-          .updateOne(
-            { _id: existingAccount._id },
-            { $set: { password: hashedPassword, updatedAt: new Date() } },
-          );
-      } else {
-        // User had Google-only account and is now establishing a password credential (account linking)
-        await db.collection('accounts').insertOne({
-          userId: userEntity._id.toString(),
-          accountId: userEntity._id.toString(),
-          providerId: 'credential',
-          password: hashedPassword,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-
-        await this.userRepository.updateById(userEntity._id, {
-          provider: 'both',
-        });
-      }
-
-      // Security: Revoke all existing sessions on password reset
-      await db.collection('sessions').deleteMany({
-        userId: userEntity._id.toString(),
-      });
-      this.logger.log(
-        `Revoked all active sessions for ${email} following password reset`,
+    const createdNewCredential =
+      await this.authSessionRepository.upsertCredentialPassword(
+        userEntity._id.toString(),
+        hashedPassword,
       );
+
+    if (createdNewCredential) {
+      await this.userRepository.updateById(userEntity._id, {
+        provider: 'both',
+      });
     }
+
+    // Security: Revoke all existing sessions on password reset
+    await this.authSessionRepository.revokeAllUserSessions(
+      userEntity._id.toString(),
+    );
+    this.logger.log(
+      `Revoked all active sessions for ${email} following password reset`,
+    );
 
     // Atomically consume and delete OTP
     await this.otpRepository.consumeOtp(otpRecord._id);
