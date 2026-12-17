@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { validate } from 'class-validator';
 import {
+  BootstrapAdminRequestDto,
   LoginRequestDto,
   RegisterRequestDto,
   SendPhoneOtpRequestDto,
@@ -66,5 +67,26 @@ describe('Auth DTO Validation', () => {
     const errors = await validate(dto);
     assert.ok(errors.length > 0);
     assert.ok(errors.some((e) => e.property === 'otp'));
+  });
+
+  it('should validate valid BootstrapAdminRequestDto', async () => {
+    const dto = new BootstrapAdminRequestDto();
+    dto.name = 'Master Admin';
+    dto.email = 'master@example.com';
+    dto.password = 'StrongAdminPass123!';
+
+    const errors = await validate(dto);
+    assert.equal(errors.length, 0);
+  });
+
+  it('should reject short password in BootstrapAdminRequestDto', async () => {
+    const dto = new BootstrapAdminRequestDto();
+    dto.name = 'Master Admin';
+    dto.email = 'master@example.com';
+    dto.password = 'short';
+
+    const errors = await validate(dto);
+    assert.ok(errors.length > 0);
+    assert.ok(errors.some((e) => e.property === 'password'));
   });
 });

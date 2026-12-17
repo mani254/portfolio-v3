@@ -1,4 +1,3 @@
-import SmoothScroll from "@/components/common/SmoothScroll";
 import MobileProjects from "@/components/projects/MobileProjects";
 import ProjectsViewContainer from "@/components/projects/ProjectsViewContainer";
 import { getAllProjects, type LexicalRichText } from "@/lib/cms";
@@ -48,8 +47,7 @@ export default async function ProjectsPage() {
   }));
 
   return (
-    <SmoothScroll>
-      <div className="pt-16 md:pt-0 pb-12">
+    <div className="pt-16 md:pt-0 pb-12">
         <div className="px-4 sm:px-6 md:px-12 pt-6 sm:pt-8 md:pt-12 pb-6">
           <div className="flex items-center gap-3 mb-2.5 max-w-md">
             <p className="font-mono text-[11px] font-medium text-primary tracking-[0.22em] uppercase whitespace-nowrap">
@@ -70,6 +68,5 @@ export default async function ProjectsPage() {
           <MobileProjects projects={formatedProjects} />
         </div>
       </div>
-    </SmoothScroll>
   );
 }

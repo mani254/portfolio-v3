@@ -10,7 +10,7 @@ Payload CMS v3 headless content management system for Tech Blogs.
 - **Storage**: Cloudflare R2 via `@payloadcms/storage-s3` (ready for future schemas)
 
 ## Scripts
-- `pnpm dev:cms` (or `pnpm nx dev @org/cms`) - Run Payload CMS development server on port 3001
+- `pnpm dev:cms` (or `pnpm nx dev @org/cms`) - Run Payload CMS development server on port 1236
 - `pnpm nx build @org/cms` - Build the Next.js and Payload CMS application
 - `pnpm nx typecheck @org/cms` - Run TypeScript compiler checks
 - `pnpm --filter @org/cms generate:types` - Regenerate Payload TypeScript definitions (`payload-types.ts`)

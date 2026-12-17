@@ -150,27 +150,37 @@ export class ChatService {
     return dto;
   }
 
+  private async atomicIncrWithTtl(
+    key: string,
+    ttlSeconds: number,
+  ): Promise<number | null> {
+    if (this.redis.status !== 'ready') return null;
+    try {
+      const res = (await this.redis.eval(
+        `local c = redis.call('INCR', KEYS[1])
+         if c == 1 or redis.call('TTL', KEYS[1]) < 0 then
+           redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+         end
+         return c`,
+        1,
+        key,
+        String(ttlSeconds),
+      )) as number;
+      return Number(res);
+    } catch {
+      return null;
+    }
+  }
+
   async checkBurstRateLimit(
     sessionId: string,
     maxPerWindow = 20,
   ): Promise<RateLimitResult> {
-    if (this.redis.status !== 'ready') {
-      return { allowed: true, remaining: maxPerWindow };
-    }
-
     const window = Math.floor(Date.now() / (WINDOW_SEC * 1000));
     const key = `rate:${sessionId}:${window}`;
-
-    const pipeline = this.redis.pipeline();
-    pipeline.incr(key);
-    pipeline.ttl(key);
-    const results = await pipeline.exec();
-
-    const count = (results?.[0]?.[1] as number) ?? 1;
-    const ttl = (results?.[1]?.[1] as number) ?? -1;
-
-    if (count === 1 || ttl === -1) {
-      await this.redis.expire(key, WINDOW_SEC + 5);
+    const count = await this.atomicIncrWithTtl(key, WINDOW_SEC + 5);
+    if (count === null) {
+      return { allowed: true, remaining: maxPerWindow };
     }
 
     if (count > maxPerWindow) {
@@ -187,23 +197,11 @@ export class ChatService {
     sessionId: string,
     maxPerDay = 50,
   ): Promise<RateLimitResult> {
-    if (this.redis.status !== 'ready') {
-      return { allowed: true, remaining: maxPerDay };
-    }
-
     const day = Math.floor(Date.now() / (DAILY_WINDOW_SEC * 1000));
     const key = `daily_rate:${sessionId}:${day}`;
-
-    const pipeline = this.redis.pipeline();
-    pipeline.incr(key);
-    pipeline.ttl(key);
-    const results = await pipeline.exec();
-
-    const count = (results?.[0]?.[1] as number) ?? 1;
-    const ttl = (results?.[1]?.[1] as number) ?? -1;
-
-    if (count === 1 || ttl === -1) {
-      await this.redis.expire(key, DAILY_WINDOW_SEC + 60);
+    const count = await this.atomicIncrWithTtl(key, DAILY_WINDOW_SEC + 60);
+    if (count === null) {
+      return { allowed: true, remaining: maxPerDay };
     }
 
     if (count > maxPerDay) {
@@ -221,14 +219,22 @@ export class ChatService {
     if (this.redis.status !== 'ready') {
       return true;
     }
-    const lock = await this.redis.set(AI_LOCK_KEY(chatId), '1', 'EX', 60, 'NX');
-    return lock === 'OK';
+    try {
+      const lock = await this.redis.set(AI_LOCK_KEY(chatId), '1', 'EX', 60, 'NX');
+      return lock === 'OK';
+    } catch {
+      return true;
+    }
   }
 
   async releaseAiLock(chatId: string): Promise<void> {
     if (this.redis.status !== 'ready') {
       return;
     }
-    await this.redis.del(AI_LOCK_KEY(chatId));
+    try {
+      await this.redis.del(AI_LOCK_KEY(chatId));
+    } catch {
+      // Lock has 60s TTL fallback
+    }
   }
 }

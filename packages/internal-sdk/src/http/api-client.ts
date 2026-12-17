@@ -32,9 +32,16 @@ export function configureApiClient(config: {
   });
 
   client.interceptors.request.use((req: InternalAxiosRequestConfig) => {
-    const token = currentTokenGetter
-      ? currentTokenGetter()
-      : localStorage.getItem('auth_token');
+    let token: string | null = null;
+    if (currentTokenGetter) {
+      token = currentTokenGetter();
+    } else if (typeof window !== 'undefined') {
+      try {
+        token = window.localStorage.getItem('auth_token');
+      } catch {
+        token = null;
+      }
+    }
     if (token && req.headers) {
       req.headers.Authorization = `Bearer ${token}`;
     }

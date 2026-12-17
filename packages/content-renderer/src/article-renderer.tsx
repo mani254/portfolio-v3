@@ -16,15 +16,13 @@ export interface ArticleRendererProps {
 
 function formatDate(dateString?: string | null): string {
   if (!dateString) return ''
-  try {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  } catch {
-    return dateString
-  }
+  const parsed = new Date(dateString)
+  if (Number.isNaN(parsed.getTime())) return ''
+  return parsed.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
 }
 
 export function ArticleRenderer({
@@ -56,7 +54,7 @@ export function ArticleRenderer({
               {article.articleType || 'Article'}
             </span>
 
-            {article.readingTime && (
+            {typeof article.readingTime === 'number' && article.readingTime > 0 && (
               <span className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
                 <Clock className="h-3.5 w-3.5" />
                 <span>{article.readingTime} min read</span>

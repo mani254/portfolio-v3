@@ -1,4 +1,5 @@
 import type { Block } from 'payload'
+import { validateVideoUrl } from '@/utilities/validation'
 
 export const VideoBlock: Block = {
   slug: 'video',
@@ -32,6 +33,7 @@ export const VideoBlock: Block = {
           label: 'Video URL or Embed ID',
           type: 'text',
           required: true,
+          validate: validateVideoUrl,
           admin: {
             width: '65%',
             placeholder: 'https://www.youtube.com/watch?v=... or Video ID',

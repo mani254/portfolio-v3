@@ -65,7 +65,15 @@ export class HealthController {
   @ApiOkResponse({ description: 'Detailed system monitoring metrics' })
   async getOverview(): Promise<SystemMonitoringOverview> {
     const dbStart = Date.now();
-    const dbReady = getDatabaseConnection().readyState === 1;
+    const conn = getDatabaseConnection();
+    let dbReady = conn.readyState === 1;
+    if (dbReady && conn.db) {
+      try {
+        await conn.db.admin().ping();
+      } catch {
+        dbReady = false;
+      }
+    }
     const database: ServiceHealthEntry = {
       name: 'MongoDB',
       status: dbReady ? 'up' : 'down',

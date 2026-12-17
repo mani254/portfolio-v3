@@ -23,13 +23,11 @@ export function MobileMenuContent({
   const isMobile = useIsMobile();
 
   useEffect(() => {
-    if (menuActive) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!menuActive) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
     };
   }, [menuActive]);
 
@@ -86,9 +84,12 @@ export function MobileMenuContent({
     <div
       ref={menuRef}
       role="dialog"
-      aria-modal="true"
+      aria-modal={menuActive ? "true" : undefined}
+      aria-hidden={!menuActive}
       aria-label="Navigation Menu"
-      className="mobile-menu w-full h-screen inset-0 flex flex-col justify-between fixed z-[70] bg-background px-6 sm:px-10 pt-20 pb-6"
+      className={`mobile-menu w-full h-screen inset-0 flex flex-col justify-between fixed z-[70] bg-background px-6 sm:px-10 pt-20 pb-6 ${
+        menuActive ? "pointer-events-auto" : "pointer-events-none"
+      }`}
     >
       <div className="flex-1 flex items-center py-6">
         <div className="w-full max-w-lg mx-auto grid grid-cols-2 gap-8 sm:gap-14 items-start">

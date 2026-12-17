@@ -8,16 +8,7 @@ import {
   generateCoursePageNumber,
   handleArticlePublishing,
 } from '@/hooks/articles'
-
-function extractRelationId(val: unknown): string | number | undefined {
-  if (typeof val === 'object' && val !== null && 'id' in val) {
-    return (val as { id: string | number }).id
-  }
-  if (typeof val === 'string' || typeof val === 'number') {
-    return val
-  }
-  return undefined
-}
+import { extractRelationId } from '@/utilities/relations'
 
 export const articlesHooks: CollectionConfig['hooks'] = {
   beforeValidate: [

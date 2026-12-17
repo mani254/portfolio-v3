@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { portfolioAccess } from '@/access/portfolioAccess'
 import { seoField } from '@/fields/seo'
 import { slugField } from '@/fields/slug'
-import { generateUniqueSlug } from '@/utilities/slug'
+import { createSlugBeforeValidateHook } from '@/hooks/shared/slugHook'
 import { validateHttpUrl } from '@/utilities/validation'
 
 export const Projects: CollectionConfig = {
@@ -14,26 +14,7 @@ export const Projects: CollectionConfig = {
   },
   access: portfolioAccess,
   hooks: {
-    beforeValidate: [
-      async ({ data, req, operation, originalDoc }) => {
-        if (!data) return data
-        const sourceTitle = data.title || originalDoc?.title
-        if (
-          sourceTitle &&
-          (!data.slug ||
-            operation === 'create' ||
-            (data.slug && data.slug !== originalDoc?.slug))
-        ) {
-          data.slug = await generateUniqueSlug({
-            collection: 'projects',
-            payload: req.payload,
-            slug: data.slug || sourceTitle,
-            docId: originalDoc?.id,
-          })
-        }
-        return data
-      },
-    ],
+    beforeValidate: [createSlugBeforeValidateHook('projects', 'title')],
   },
   fields: [
     {

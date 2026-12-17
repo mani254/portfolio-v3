@@ -1,7 +1,6 @@
 import BlogCard from "@/components/blogs/BlogCard";
 import BlogFilters from "@/components/blogs/BlogFilters";
 import Pagination from "@/components/blogs/Pagination";
-import SmoothScroll from "@/components/common/SmoothScroll";
 import { getBlogCategories, getPaginatedBlogs } from "@/lib/cms";
 
 export const revalidate = 60;
@@ -31,7 +30,6 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
   const totalPages = Math.ceil(total / limit);
 
   return (
-    <SmoothScroll>
       <div className="pt-16 md:pt-0">
         <div className="px-4 sm:px-6 md:px-12 pt-6 sm:pt-8 md:pt-12 pb-8">
           <div className="flex items-center gap-3 mb-2.5 max-w-md">
@@ -87,6 +85,5 @@ export default async function BlogsPage({ searchParams }: BlogsPageProps) {
           </div>
         </div>
       </div>
-    </SmoothScroll>
   );
 }

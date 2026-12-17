@@ -25,6 +25,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const reply = ctx.getResponse<FastifyReply>();
     const request = ctx.getRequest<FastifyRequest>();
 
+    if (reply.sent) {
+      return;
+    }
+
     const isHttpException = exception instanceof HttpException;
     const status = isHttpException
       ? exception.getStatus()
@@ -33,8 +37,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const message = isHttpException
       ? this.extractMessage(exception)
       : 'Internal server error';
+    const code = isHttpException ? this.extractCode(exception) : undefined;
 
-    // Log server errors (5xx) with full stack; client errors (4xx) at warn level
     if (status >= 500) {
       this.logger.error(
         `[${request.method}] ${request.url} → ${status}`,
@@ -50,9 +54,19 @@ export class HttpExceptionFilter implements ExceptionFilter {
       success: false,
       statusCode: status,
       error: message,
+      ...(code ? { code } : {}),
       timestamp: new Date().toISOString(),
       path: request.url,
     });
+  }
+
+  private extractCode(exception: HttpException): string | undefined {
+    const response = exception.getResponse();
+    if (typeof response === 'object' && response !== null && 'code' in response) {
+      const code = (response as { code?: unknown }).code;
+      return typeof code === 'string' ? code : undefined;
+    }
+    return undefined;
   }
 
   private extractMessage(exception: HttpException): string {

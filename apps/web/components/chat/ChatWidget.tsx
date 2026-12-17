@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageCircle, X } from 'lucide-react';
+import { useChat } from '@/hooks/useChat';
 import ChatPanel from './ChatPanel';
 
 // ---------------------------------------------------------------------------
@@ -34,6 +35,7 @@ export default function ChatWidget() {
     const [open,     setOpen]     = useState(false);  // panel expanded?
     const [hasUnread, setHasUnread] = useState(true);  // show badge?
     const played = useRef(false);
+    const chatState = useChat();
 
     // Delayed appearance
     useEffect(() => {
@@ -59,7 +61,7 @@ export default function ChatWidget() {
 
             {/* ── Chat Panel ───────────────────────────────────────── */}
             <AnimatePresence>
-                {open && <ChatPanel onClose={handleClose} />}
+                {open && <ChatPanel onClose={handleClose} {...chatState} />}
             </AnimatePresence>
 
             {/* ── Floating Bubble ──────────────────────────────────── */}
@@ -73,6 +75,7 @@ export default function ChatWidget() {
                         className="relative"
                     >
                         <button
+                            type="button"
                             onClick={open ? handleClose : handleOpen}
                             aria-label={open ? 'Close chat' : 'Open chat'}
                             className="

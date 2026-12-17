@@ -19,10 +19,6 @@ const userSchema = new Schema(
       lowercase: true,
       match: [/\S+@\S+\.\S+/, 'Please provide a valid email address'],
     },
-    password: {
-      type: String,
-      select: false,
-    },
     role: {
       type: String,
       enum: {

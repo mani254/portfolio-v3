@@ -8,13 +8,7 @@ import {
   Trash2,
   UploadCloud,
 } from 'lucide-react';
-import {
-  useBulkDeleteChunksMutation,
-  useChunksQuery,
-  useDeleteChunkMutation,
-  useUpdateChunkMutation,
-  type ChunkDto,
-} from '@org/internal-sdk';
+import { useChunksQuery, useDeleteChunkMutation, useUpdateChunkMutation, useBulkDeleteChunksMutation, type ChunkDto } from '@org/internal-sdk';
 import {
   Badge,
   Button,
@@ -61,7 +55,11 @@ export function ChunksPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { data, isLoading, isFetching, refetch } = useChunksQuery({
+  React.useEffect(() => {
+    setSelectedIds(new Set());
+  }, [page, debouncedSearch]);
+
+  const { data, isLoading, isFetching, isError, error, refetch } = useChunksQuery({
     page,
     limit: 15,
     search: debouncedSearch || undefined,
@@ -129,6 +127,9 @@ export function ChunksPage() {
           return next;
         });
         setDeletingChunk(null);
+        if (chunks.length === 1 && page > 1) {
+          setPage((p) => Math.max(1, p - 1));
+        }
       },
       onError: (err) => notify.apiError(err, 'Delete Failed'),
     });
@@ -146,6 +147,9 @@ export function ChunksPage() {
             `Removed ${res.deleted} chunk(s) from ChromaDB.`,
           );
           setSelectedIds(new Set());
+          if (ids.length >= chunks.length && page > 1) {
+            setPage((p) => Math.max(1, p - 1));
+          }
         },
         onError: (err) => notify.apiError(err, 'Bulk Delete Failed'),
       },
@@ -221,6 +225,22 @@ export function ChunksPage() {
           <div className="py-16 flex justify-center">
             <Spinner />
           </div>
+        ) : isError ? (
+          <TableEmptyState
+            icon={Database}
+            title="Failed to load chunks"
+            description={
+              error instanceof Error
+                ? error.message
+                : 'Unable to fetch knowledge chunks from the server.'
+            }
+            action={
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </Button>
+            }
+          />
         ) : chunks.length === 0 ? (
           <TableEmptyState
             icon={Database}

@@ -2,7 +2,6 @@ import ExperienceSection from "@/components/common/ExperienceSection";
 import FeaturedWorkSection from "@/components/common/FeaturedWorkSection";
 import { HighlightPill } from "@/components/common/SectionHeader";
 import Skills from "@/components/common/Skills";
-import SmoothScroll from "@/components/common/SmoothScroll";
 import HeroPhysicsPlayground from "@/components/home/HeroPhysicsPlayground";
 import { Cpu, Download, Layers, Mail, Sparkles, Terminal } from "lucide-react";
 import type { Metadata } from "next";
@@ -16,7 +15,9 @@ import {
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Sai Manikanta — Full-Stack & Systems Engineer",
+  title: {
+    absolute: "Sai Manikanta — Full-Stack & Systems Engineer",
+  },
   description:
     "Full-stack software engineer with 3+ years of experience building scalable web applications, real-time systems, and seamless user experiences.",
 };
@@ -98,7 +99,6 @@ export default async function Home() {
   }));
 
   return (
-    <SmoothScroll>
       <main>
         {/* ─────────────────────────────────────────────────────── HERO */}
         <section className="relative unique-section pt-20 md:pt-8">
@@ -248,6 +248,5 @@ export default async function Home() {
         {/* ──────────────────────────────────────────────────── 4. WORK */}
         <FeaturedWorkSection projects={formattedProjects} />
       </main>
-    </SmoothScroll>
   );
 }

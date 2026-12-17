@@ -1,4 +1,5 @@
 import type { VideoBlockData } from '../types.js'
+import { isSafeHttpUrl } from '../utils/url.js'
 
 export interface VideoBlockProps {
   block: VideoBlockData
@@ -7,18 +8,31 @@ export interface VideoBlockProps {
 
 function getEmbedUrl(provider: string, videoUrl: string): string | null {
   if (!videoUrl) return null
+  const trimmed = videoUrl.trim()
 
   try {
     if (provider === 'youtube') {
-      // Handles youtube.com/watch?v=ID, youtu.be/ID, youtube.com/embed/ID
       let videoId: string | null = null
-      if (videoUrl.includes('youtu.be/')) {
-        videoId = videoUrl.split('youtu.be/')[1]?.split(/[?#]/)[0] || null
-      } else if (videoUrl.includes('youtube.com/watch')) {
-        const urlObj = new URL(videoUrl)
-        videoId = urlObj.searchParams.get('v')
-      } else if (videoUrl.includes('youtube.com/embed/')) {
-        videoId = videoUrl.split('youtube.com/embed/')[1]?.split(/[?#]/)[0] || null
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+        videoId = trimmed
+      } else {
+        const parsed = new URL(trimmed)
+        const host = parsed.hostname.toLowerCase()
+        if (host === 'youtu.be' || host === 'www.youtu.be') {
+          videoId = parsed.pathname.split('/').filter(Boolean)[0] || null
+        } else if (
+          host === 'youtube.com' ||
+          host === 'www.youtube.com' ||
+          host === 'm.youtube.com'
+        ) {
+          if (parsed.pathname.startsWith('/embed/')) {
+            videoId = parsed.pathname.split('/embed/')[1]?.split('/')[0] || null
+          } else if (parsed.pathname.startsWith('/shorts/')) {
+            videoId = parsed.pathname.split('/shorts/')[1]?.split('/')[0] || null
+          } else {
+            videoId = parsed.searchParams.get('v')
+          }
+        }
       }
 
       if (videoId && /^[a-zA-Z0-9_-]+$/.test(videoId)) {
@@ -27,21 +41,38 @@ function getEmbedUrl(provider: string, videoUrl: string): string | null {
     }
 
     if (provider === 'vimeo') {
-      // Handles vimeo.com/ID
-      const match = videoUrl.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/)
-      const vimeoId = match?.[1]
+      let vimeoId: string | null = null
+      if (/^\d+$/.test(trimmed)) {
+        vimeoId = trimmed
+      } else {
+        const parsed = new URL(trimmed)
+        const host = parsed.hostname.toLowerCase()
+        if (host === 'vimeo.com' || host === 'www.vimeo.com' || host === 'player.vimeo.com') {
+          const match = parsed.pathname.match(/(\d+)$/)
+          vimeoId = match?.[1] || null
+        }
+      }
       if (vimeoId) {
         return `https://player.vimeo.com/video/${vimeoId}`
       }
     }
 
     if (provider === 'cloudflare_stream') {
-      // Cloudflare stream iframe
-      if (videoUrl.includes('cloudflarestream.com')) {
-        const id = videoUrl.split('cloudflarestream.com/')[1]?.split(/[?#/]/)[0]
-        if (id && /^[a-zA-Z0-9]+$/.test(id)) {
-          return `https://iframe.videodelivery.net/${id}`
+      let streamId: string | null = null
+      if (/^[a-zA-Z0-9]{16,64}$/.test(trimmed)) {
+        streamId = trimmed
+      } else {
+        const parsed = new URL(trimmed)
+        const host = parsed.hostname.toLowerCase()
+        if (host.endsWith('cloudflarestream.com') || host === 'iframe.videodelivery.net') {
+          const candidate = parsed.pathname.split('/').filter(Boolean)[0] || null
+          if (candidate && /^[a-zA-Z0-9]+$/.test(candidate)) {
+            streamId = candidate
+          }
         }
+      }
+      if (streamId) {
+        return `https://iframe.videodelivery.net/${streamId}`
       }
     }
   } catch {
@@ -57,12 +88,14 @@ export function VideoBlock({ block, className = '' }: VideoBlockProps) {
   }
 
   const isDirectUrl = block.provider === 'direct_url'
+  const safeDirectUrl = isDirectUrl && isSafeHttpUrl(block.videoUrl)
   const embedUrl = isDirectUrl ? null : getEmbedUrl(block.provider, block.videoUrl)
+  const safeFallbackHref = isSafeHttpUrl(block.videoUrl) ? block.videoUrl : null
 
   return (
     <figure className={`video-block my-8 max-w-4xl mx-auto overflow-hidden ${className}`}>
       <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800 bg-black shadow-md">
-        {isDirectUrl ? (
+        {safeDirectUrl ? (
           <video
             src={block.videoUrl}
             controls
@@ -78,18 +111,23 @@ export function VideoBlock({ block, className = '' }: VideoBlockProps) {
             title={block.title || 'Video Player'}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
+            loading="lazy"
             className="h-full w-full border-0"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center p-4 text-center text-sm text-zinc-400">
-            <a
-              href={block.videoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-400 underline"
-            >
-              Watch video: {block.title || block.videoUrl}
-            </a>
+            {safeFallbackHref ? (
+              <a
+                href={safeFallbackHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-400 underline"
+              >
+                Watch video: {block.title || block.videoUrl}
+              </a>
+            ) : (
+              <span>Invalid or unsupported video URL: {block.videoUrl}</span>
+            )}
           </div>
         )}
       </div>

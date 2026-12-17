@@ -8,6 +8,8 @@ import { Server, ServerOptions } from 'socket.io';
 export class RedisIoAdapter extends IoAdapter {
   protected override readonly logger = new Logger(RedisIoAdapter.name);
   private adapterConstructor?: ReturnType<typeof createAdapter>;
+  private pubClient?: Redis;
+  private subClient?: Redis;
 
   constructor(
     app: INestApplicationContext,
@@ -22,6 +24,11 @@ export class RedisIoAdapter extends IoAdapter {
     const password = this.configService.get<string>('redis.password');
     const db = this.configService.get<number>('redis.db') ?? 0;
 
+    const retryStrategy = (times: number) => {
+      if (times > 5) return null;
+      return Math.min(times * 500, 3000);
+    };
+
     const pubClient = new Redis({
       host,
       port,
@@ -31,7 +38,7 @@ export class RedisIoAdapter extends IoAdapter {
       connectTimeout: 2000,
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
-      retryStrategy: () => null,
+      retryStrategy,
     });
 
     const subClient = pubClient.duplicate({
@@ -39,15 +46,16 @@ export class RedisIoAdapter extends IoAdapter {
       connectTimeout: 2000,
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
-      retryStrategy: () => null,
+      retryStrategy,
     });
 
-    // Attach no-op error handlers so failed offline probes never emit unhandled error events.
     pubClient.on('error', () => undefined);
     subClient.on('error', () => undefined);
 
     try {
       await Promise.all([pubClient.connect(), subClient.connect()]);
+      this.pubClient = pubClient;
+      this.subClient = subClient;
       this.adapterConstructor = createAdapter(pubClient, subClient);
       this.logger.log(
         `✅ Redis WebSocket Pub/Sub Adapter initialized at ${host}:${port}`,
@@ -64,19 +72,19 @@ export class RedisIoAdapter extends IoAdapter {
 
   override createIOServer(port: number, options?: ServerOptions): Server {
     const rawCors = this.configService.get<string>('app.corsOrigin') ?? '*';
-    const origin =
-      rawCors === '*'
-        ? true
-        : rawCors
-            .split(',')
-            .map((o) => o.trim())
-            .filter(Boolean);
+    const isWildcard = rawCors.trim() === '*';
+    const origin = isWildcard
+      ? '*'
+      : rawCors
+          .split(',')
+          .map((o) => o.trim())
+          .filter(Boolean);
 
     const server = super.createIOServer(port, {
       ...options,
       cors: {
         origin,
-        credentials: true,
+        credentials: !isWildcard,
       },
     });
 
@@ -85,5 +93,13 @@ export class RedisIoAdapter extends IoAdapter {
     }
 
     return server;
+  }
+
+  override async close(server: Server): Promise<void> {
+    await Promise.allSettled([
+      this.pubClient?.quit(),
+      this.subClient?.quit(),
+    ]);
+    await super.close(server);
   }
 }

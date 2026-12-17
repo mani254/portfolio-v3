@@ -1,12 +1,9 @@
-import { generateSlug } from "@org/shared";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
-
-export const slugify = generateSlug;
 
 /* ── Project scroll section colors (soft low-strain cool tones) ── */
 export const PROJECT_SECTION_COLORS_LIGHT = [
@@ -64,8 +61,6 @@ export const PROJECT_SECTION_COLORS_DARK = [
     cursorColor: "#9F93E6",
   },
 ];
-
-export const PROJECT_SECTION_COLORS = PROJECT_SECTION_COLORS_DARK;
 
 /* ── Cursor helpers (theme-aware, calm steel-blue) ── */
 export function getCursorColor(): string {

@@ -9,8 +9,6 @@ import {
   Settings,
   Menu,
   X,
-  Search,
-  Bell,
   ExternalLink,
 } from 'lucide-react';
 import { useAdminAuth } from '@org/internal-sdk';
@@ -30,7 +28,7 @@ interface NavGroup {
 }
 
 const CMS_URL = (
-  import.meta.env.VITE_CMS_URL || 'http://localhost:3001'
+  import.meta.env.VITE_CMS_URL || 'http://localhost:1236'
 ).replace(/\/$/, '');
 
 const navGroups: NavGroup[] = [
@@ -224,19 +222,6 @@ export function DashboardLayout() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-zinc-200 bg-zinc-50 text-[11px] text-zinc-400 select-none">
-              <Search className="w-3 h-3 text-zinc-400" />
-              <span>K</span>
-            </div>
-
-            <button
-              type="button"
-              className="p-1 text-zinc-400 hover:text-zinc-700 transition-colors"
-              aria-label="Notifications"
-            >
-              <Bell className="w-3.5 h-3.5" />
-            </button>
-
             <ProfilePopover user={user} onLogout={handleLogout} />
           </div>
         </header>

@@ -66,6 +66,25 @@ Help users quickly understand Manikanta's capabilities and guide them toward hir
 
 const CHAT_HISTORY_KEY = (chatId: string) => `chat:history:${chatId}`;
 
+function parseChromaClientArgs(chromaUrl: string): {
+  host: string;
+  port: number;
+  ssl: boolean;
+} {
+  try {
+    const parsed = new URL(chromaUrl);
+    const ssl = parsed.protocol === 'https:';
+    const port = parsed.port ? Number(parsed.port) : ssl ? 443 : 8000;
+    return {
+      host: parsed.hostname || 'localhost',
+      port: Number.isFinite(port) && port > 0 ? port : 8000,
+      ssl,
+    };
+  } catch {
+    return { host: 'localhost', port: 8000, ssl: false };
+  }
+}
+
 @Injectable()
 export class AiService implements OnModuleInit {
   private readonly logger = new Logger(AiService.name);
@@ -95,38 +114,37 @@ export class AiService implements OnModuleInit {
 
     this.genAI = geminiKey ? new GoogleGenerativeAI(geminiKey) : null;
     this.groq = groqKey ? new Groq({ apiKey: groqKey }) : null;
-    this.chroma = new ChromaClient({ path: chromaUrl });
+    this.chroma = new ChromaClient(parseChromaClientArgs(chromaUrl));
   }
 
-  async onModuleInit(): Promise<void> {
+  onModuleInit(): void {
     if (this.configService.get<string>('app.nodeEnv') === 'test') {
       return;
     }
 
-    try {
-      await this.seedOrLoadVectorStore();
-    } catch (err: unknown) {
+    // Seed / load vector store asynchronously so HTTP port binding is never blocked
+    void this.seedOrLoadVectorStore().catch((err: unknown) => {
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.warn(
         `Vector store initialization skipped (non-fatal): ${msg}`,
       );
-    }
+    });
   }
 
   getLocalVectorStore(): LocalVectorItem[] {
     return this.localVectorStore;
   }
 
-  saveLocalVectorStore(items: LocalVectorItem[]): void {
+  async saveLocalVectorStore(items: LocalVectorItem[]): Promise<void> {
     this.localVectorStore = items;
     try {
-      fs.writeFileSync(
+      await fs.promises.writeFile(
         this.localStorePath,
         JSON.stringify(items, null, 2),
         'utf8',
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? err.message : 'Unknown error';
       this.logger.warn(`Failed to persist local vector_store.json: ${msg}`);
     }
   }
@@ -178,9 +196,13 @@ export class AiService implements OnModuleInit {
     if (this.vectorStoreMode === 'chroma') {
       const reachable = await this.isChromaReachable();
       if (!reachable) {
-        this.logger.warn(
-          `ChromaDB is not reachable at ${this.configService.get<string>('ai.chromaUrl')}. Skipping initial seed.`,
-        );
+        const chromaUrl = this.configService.get<string>('ai.chromaUrl');
+        const msg = `ChromaDB is not reachable at ${chromaUrl}. Skipping initial seed (using fallback retrieval).`;
+        if (this.configService.get<string>('app.nodeEnv') === 'production') {
+          this.logger.warn(msg);
+        } else {
+          this.logger.log(msg);
+        }
         return;
       }
 
@@ -277,19 +299,16 @@ export class AiService implements OnModuleInit {
 
     if (queryEmbedding.length > 0 && this.vectorStoreMode === 'chroma') {
       try {
-        const reachable = await this.isChromaReachable();
-        if (reachable) {
-          const collection = await this.getChromaCollection();
-          const results = await collection.query({
-            queryEmbeddings: [queryEmbedding],
-            nResults: topK,
-            include: ['documents', 'distances'],
-          });
-          const chunks = (results.documents?.[0] ?? []).filter(
-            (c): c is string => typeof c === 'string',
-          );
-          if (chunks.length > 0) return chunks;
-        }
+        const collection = await this.getChromaCollection();
+        const results = await collection.query({
+          queryEmbeddings: [queryEmbedding],
+          nResults: topK,
+          include: ['documents', 'distances'],
+        });
+        const chunks = (results.documents?.[0] ?? []).filter(
+          (c): c is string => typeof c === 'string',
+        );
+        if (chunks.length > 0) return chunks;
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         this.logger.warn(`ChromaDB retrieval failed: ${msg}`);
@@ -313,8 +332,8 @@ export class AiService implements OnModuleInit {
   private async getChatContext(
     chatId: string,
   ): Promise<Array<{ role: 'user' | 'assistant'; content: string }>> {
-    try {
-      if (this.redis.status === 'ready') {
+    if (this.redis.status === 'ready') {
+      try {
         const cached = await this.redis.lrange(CHAT_HISTORY_KEY(chatId), 0, -1);
         if (cached.length > 0) {
           return cached.map(
@@ -322,8 +341,14 @@ export class AiService implements OnModuleInit {
               JSON.parse(msg) as { role: 'user' | 'assistant'; content: string },
           );
         }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.warn(`Corrupted Redis chat cache for ${chatId}, falling back to DB: ${msg}`);
+        await this.redis.del(CHAT_HISTORY_KEY(chatId)).catch(() => undefined);
       }
+    }
 
+    try {
       const { messages } = await this.messageRepository.findByChatId(chatId, {
         limit: 20,
       });

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose'
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 interface CourseDoc {
   lessonSequence?: number
@@ -36,6 +36,7 @@ interface DatabaseAdapterLike {
 
 interface AllocateCourseLessonNumberArgs {
   payload: Payload
+  req?: PayloadRequest
   courseId: string | number
   currentArticleId?: string | number
   existingPageNumber?: number | null
@@ -43,15 +44,10 @@ interface AllocateCourseLessonNumberArgs {
 
 /**
  * Concurrency-safe atomic course lesson sequence allocator.
- *
- * Rules:
- * 1. If the article already possesses a valid pageNumber, preserves it (idempotent).
- * 2. Uses atomic MongoDB `$inc` on the parent course document to guarantee no race conditions
- *    or duplicate page numbers across concurrent publishers.
- * 3. Safely initializes sequence counter if existing published lessons predate sequence tracking.
  */
 export const allocateCourseLessonNumber = async ({
   payload,
+  req,
   courseId,
   currentArticleId,
   existingPageNumber,
@@ -73,6 +69,7 @@ export const allocateCourseLessonNumber = async ({
       // Find highest existing published lesson page number for this course to ensure sequence synchronization
       const highestExisting = await payload.find({
         collection: 'articles',
+        req,
         where: {
           and: [
             {
@@ -140,9 +137,13 @@ export const allocateCourseLessonNumber = async ({
         updatedCourse = (result && 'value' in result ? result.value : result) as CourseDoc | null
       }
 
-      let allocatedNumber = updatedCourse?.lessonSequence
+      if (!updatedCourse) {
+        throw new Error(`Course "${courseIdStr}" was not found for lesson sequence allocation.`)
+      }
 
-      // If the allocated number is behind existing published lessons (e.g. sequence was 0 but lessons 1..7 existed)
+      let allocatedNumber = updatedCourse.lessonSequence
+
+      // If the allocated number is behind existing published lessons, jump atomically past maxExistingPageNumber
       if (!allocatedNumber || allocatedNumber <= maxExistingPageNumber) {
         const nextTarget = maxExistingPageNumber + 1
 
@@ -170,13 +171,16 @@ export const allocateCourseLessonNumber = async ({
       payload.logger.error(
         `[allocateCourseLessonNumber] MongoDB atomic increment error on course ${courseIdStr}: ${err}`,
       )
+      if (err instanceof Error && err.message.includes('was not found')) {
+        throw err
+      }
     }
   }
 
   // Fallback for mock/test environments without direct Mongoose model access:
-  // Query highest existing published lesson in the course and add 1
   const publishedLessons = await payload.find({
     collection: 'articles',
+    req,
     where: {
       and: [
         {

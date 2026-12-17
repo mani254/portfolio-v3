@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef } from "react";
 function Cursor() {
   const cursorRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
+  const xToRef = useRef<gsap.QuickToFunc | null>(null);
+  const yToRef = useRef<gsap.QuickToFunc | null>(null);
 
   const isMobile = useIsMobile();
 
@@ -40,17 +42,8 @@ function Cursor() {
   );
 
   const handleMouseMove = useCallback((event: MouseEvent) => {
-    const x = event.pageX;
-    const y = event.pageY;
-
-    if (cursorRef.current) {
-      gsap.to(cursorRef.current, {
-        left: x,
-        top: y,
-        duration: 0.25,
-        ease: "circle.in",
-      });
-    }
+    xToRef.current?.(event.clientX);
+    yToRef.current?.(event.clientY);
   }, []);
 
   const handleLinkCursorEnter = useCallback(() => {
@@ -73,6 +66,21 @@ function Cursor() {
 
   useEffect(() => {
     if (isMobile) return;
+    if (typeof window !== "undefined" && !window.matchMedia("(pointer: fine)").matches) {
+      return;
+    }
+
+    const cursorEl = cursorRef.current;
+    if (!cursorEl) return;
+
+    xToRef.current = gsap.quickTo(cursorEl, "x", {
+      duration: 0.25,
+      ease: "power2.out",
+    });
+    yToRef.current = gsap.quickTo(cursorEl, "y", {
+      duration: 0.25,
+      ease: "power2.out",
+    });
 
     document.addEventListener("mousemove", handleMouseMove);
 
@@ -108,12 +116,17 @@ function Cursor() {
       document.removeEventListener("mouseover", handleMouseOver);
       document.removeEventListener("mouseout", handleMouseOut);
       window.removeEventListener("portfolio-theme-change", handleThemeChange);
+      xToRef.current = null;
+      yToRef.current = null;
+      if (cursorEl) {
+        gsap.killTweensOf(cursorEl);
+      }
     };
   }, [isMobile, handleMouseMove, handleLinkCursorEnter, handleLinkCursorLeave]);
 
   return (
     <div
-      className="hidden md:flex rounded-full absolute z-50 items-center justify-center w-3 h-3 pointer-events-none"
+      className="hidden md:flex rounded-full fixed top-0 left-0 z-50 items-center justify-center w-3 h-3 pointer-events-none"
       style={{
         background: "rgba(92, 178, 223, 0.65)",
         transform: "translate(-50%, -50%)",

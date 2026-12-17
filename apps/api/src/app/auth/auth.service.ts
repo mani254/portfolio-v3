@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
   Injectable,
   Logger,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { UserEntity } from '@org/dal';
@@ -12,9 +14,15 @@ import {
   OtpRepository,
   UserRepository,
 } from '@org/dal';
+import type {
+  BootstrapAdminRequest,
+  BootstrapAdminStatusResponse,
+} from '@org/shared';
 import { hashPassword } from 'better-auth/crypto';
+import type { Redis } from 'ioredis';
 import crypto from 'node:crypto';
 import { MailService } from '../mail/mail.service';
+import { REDIS_CLIENT } from '../redis/redis.constants';
 import { RedisPresenceService } from '../redis/redis-presence.service';
 import { auth } from './better-auth.config';
 import {
@@ -38,9 +46,12 @@ import {
 import { GoogleAuthService } from './services/google-auth.service';
 import { SmsService } from './services/sms.service';
 
+const BOOTSTRAP_LOCK_KEY = 'auth:bootstrap_master_admin_lock';
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  private bootstrapInProgress = false;
 
   constructor(
     private readonly userRepository: UserRepository,
@@ -50,6 +61,7 @@ export class AuthService {
     private readonly smsService: SmsService,
     private readonly googleAuthService: GoogleAuthService,
     private readonly redisPresenceService: RedisPresenceService,
+    @Inject(REDIS_CLIENT) private readonly redis: Redis,
   ) {}
 
   /**
@@ -108,7 +120,7 @@ export class AuthService {
   async sendOtp(dto: SendOtpRequestDto): Promise<SendOtpResponseDto> {
     const email = dto.email.toLowerCase().trim();
 
-    // Enforce 60-second cooldown on the server
+    // Enforce 60-second cooldown on the server (including synthetic cooldown for unknown forgot_password emails)
     const cooldown = await this.otpRepository.checkCooldown(
       email,
       dto.purpose,
@@ -118,6 +130,16 @@ export class AuthService {
       throw new BadRequestException(
         `Please wait ${cooldown.remainingSeconds} seconds before requesting a new OTP code.`,
       );
+    }
+
+    if (dto.purpose === 'forgot_password' && this.redis.status === 'ready') {
+      const fpCdKey = `otp:fp_cooldown:${email}`;
+      const ttl = await this.redis.ttl(fpCdKey).catch(() => -1);
+      if (ttl > 0) {
+        throw new BadRequestException(
+          `Please wait ${ttl} seconds before requesting a new OTP code.`,
+        );
+      }
     }
 
     if (dto.purpose === 'register') {
@@ -130,10 +152,12 @@ export class AuthService {
     } else if (dto.purpose === 'forgot_password') {
       const userExists = await this.userRepository.findByEmail(email);
       if (!userExists) {
-        // Return generic response to prevent email enumeration
+        if (this.redis.status === 'ready') {
+          await this.redis.set(`otp:fp_cooldown:${email}`, '1', 'EX', 60).catch(() => undefined);
+        }
+        // Return identical response to prevent email enumeration
         return {
-          message:
-            'If an account exists for this email, an OTP code has been sent.',
+          message: 'OTP sent successfully to your email address',
           expiresInSeconds: 600,
           email,
         };
@@ -248,11 +272,12 @@ export class AuthService {
       throw new BadRequestException('User with this email already exists');
     }
 
-    const otpRecord = await this.otpRepository.findLatestValidOtp(
+    const consumed = await this.otpRepository.consumeVerifiedOtp(
       email,
       'register',
+      dto.otp,
     );
-    if (!otpRecord || !otpRecord.isVerified) {
+    if (!consumed) {
       throw new BadRequestException(
         'Please verify your OTP code before submitting registration',
       );
@@ -277,8 +302,6 @@ export class AuthService {
       throw new BadRequestException(errorMsg);
     }
 
-    // Atomically consume used OTP record to prevent replay
-    await this.otpRepository.consumeOtp(otpRecord._id);
     await this.otpRepository.deleteOtpsByEmailAndPurpose(email, 'register');
 
     // Fetch user entity from unified 'users' collection
@@ -446,18 +469,28 @@ export class AuthService {
           role: userEntity.role || 'user',
         })) ?? userEntity;
     } else {
-      // SCENARIO: New user registration via Google
-      userEntity = await this.userRepository.create({
-        name: verified.name,
-        email,
-        avatar: verified.picture || '',
-        provider: 'google',
-        providerId: verified.sub,
-        emailVerified: true,
-        color: generateAccessibleColor(),
-        isOnline: true,
-        role: 'user',
-      });
+      // SCENARIO: New user registration via Google (handle concurrent first-time login E11000 cleanly)
+      try {
+        userEntity = await this.userRepository.create({
+          name: verified.name,
+          email,
+          avatar: verified.picture || '',
+          provider: 'google',
+          providerId: verified.sub,
+          emailVerified: true,
+          color: generateAccessibleColor(),
+          isOnline: true,
+          role: 'user',
+        });
+      } catch (err: unknown) {
+        const isDuplicate =
+          err instanceof Error &&
+          (err.message.includes('E11000') || err.message.includes('duplicate'));
+        if (!isDuplicate) throw err;
+        const racedUser = await this.userRepository.findByEmail(email);
+        if (!racedUser) throw err;
+        userEntity = racedUser;
+      }
 
       await this.authSessionRepository.ensureGoogleAccountLinked(
         userEntity._id.toString(),
@@ -487,17 +520,17 @@ export class AuthService {
     const email = dto.email.toLowerCase().trim();
 
     const userEntity = await this.userRepository.findByEmail(email);
-    if (!userEntity) {
-      throw new NotFoundException('No account found with this email address');
-    }
+    const consumed = userEntity
+      ? await this.otpRepository.consumeVerifiedOtp(
+          email,
+          'forgot_password',
+          dto.otp,
+        )
+      : false;
 
-    const otpRecord = await this.otpRepository.findLatestValidOtp(
-      email,
-      'forgot_password',
-    );
-    if (!otpRecord || !otpRecord.isVerified) {
+    if (!userEntity || !consumed) {
       throw new BadRequestException(
-        'Please verify your OTP code before resetting your password',
+        'Invalid or expired password reset verification code',
       );
     }
 
@@ -508,7 +541,7 @@ export class AuthService {
         hashedPassword,
       );
 
-    if (createdNewCredential) {
+    if (createdNewCredential && userEntity.provider === 'google') {
       await this.userRepository.updateById(userEntity._id, {
         provider: 'both',
       });
@@ -522,8 +555,6 @@ export class AuthService {
       `Revoked all active sessions for ${email} following password reset`,
     );
 
-    // Atomically consume and delete OTP
-    await this.otpRepository.consumeOtp(otpRecord._id);
     await this.otpRepository.deleteOtpsByEmailAndPurpose(
       email,
       'forgot_password',
@@ -657,5 +688,125 @@ export class AuthService {
    */
   getMe(user: UserEntity): UserResponseDto {
     return this.toUserResponseDto(user);
+  }
+
+  /**
+   * 12. Check if initial Master Admin bootstrap is permitted (only when 0 users exist)
+   */
+  async getBootstrapStatus(): Promise<BootstrapAdminStatusResponse> {
+    const totalUsers = await this.userRepository.countAll();
+    return { canBootstrap: totalUsers === 0 };
+  }
+
+  /**
+   * 13. Create the initial Master Admin when zero users exist in the database.
+   * Guarded by both a distributed Redis lock + in-process mutex and a strict countAll() === 0 check.
+   */
+  async bootstrapMasterAdmin(
+    dto: BootstrapAdminRequest,
+  ): Promise<AuthResponseDto> {
+    if (this.bootstrapInProgress) {
+      throw new ConflictException(
+        'Initial master admin setup is already in progress.',
+      );
+    }
+
+    const lockToken = crypto.randomUUID();
+    let acquiredRedisLock = false;
+    if (this.redis.status === 'ready') {
+      const lockResult = await this.redis.set(
+        BOOTSTRAP_LOCK_KEY,
+        lockToken,
+        'EX',
+        15,
+        'NX',
+      );
+      if (lockResult !== 'OK') {
+        throw new ConflictException(
+          'Initial master admin setup is already in progress.',
+        );
+      }
+      acquiredRedisLock = true;
+    }
+
+    this.bootstrapInProgress = true;
+    try {
+      const totalUsers = await this.userRepository.countAll();
+      if (totalUsers > 0) {
+        throw new ForbiddenException(
+          'Initial setup is already complete. Master admin creation is only allowed when zero users exist.',
+        );
+      }
+
+      const email = dto.email.toLowerCase().trim();
+      const name = dto.name.trim();
+
+      let token = '';
+      try {
+        const authRes = await auth.api.signUpEmail({
+          body: {
+            email,
+            password: dto.password,
+            name,
+          },
+        });
+        token = (authRes as { token?: string })?.token ?? '';
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Failed to initialize master admin account';
+        this.logger.error(`Master admin signUpEmail failed: ${msg}`);
+        throw new BadRequestException(msg);
+      }
+
+      const userEntity = await this.userRepository.findByEmail(email);
+      if (!userEntity) {
+        throw new BadRequestException('Master admin creation failed');
+      }
+
+      const updatedAdmin = await this.userRepository.updateById(userEntity._id, {
+        role: 'admin',
+        provider: 'credentials',
+        emailVerified: true,
+        isOnline: true,
+        color: userEntity.color || generateAccessibleColor(),
+        status: 'Platform Administrator',
+      });
+
+      if (!updatedAdmin || updatedAdmin.role !== 'admin') {
+        // Roll back partial user so bootstrap isn't permanently locked out without an admin
+        await this.authSessionRepository.revokeAllUserSessions(userEntity._id);
+        await this.authSessionRepository.deleteAccountsByProvider(
+          userEntity._id,
+          'credential',
+        );
+        await this.userRepository.deleteById(userEntity._id);
+        throw new BadRequestException('Failed to assign master admin role');
+      }
+
+      if (!token) {
+        token = await this.createBetterAuthSession(updatedAdmin._id);
+      }
+
+      await this.redisPresenceService.setUserOnline(updatedAdmin._id);
+      this.logger.log(`Initial master admin provisioned: ${email}`);
+
+      return {
+        user: this.toUserResponseDto(updatedAdmin),
+        token,
+        message: 'Master admin account created successfully',
+      };
+    } finally {
+      this.bootstrapInProgress = false;
+      if (acquiredRedisLock && this.redis.status === 'ready') {
+        const currentToken = await this.redis
+          .get(BOOTSTRAP_LOCK_KEY)
+          .catch(() => null);
+        if (currentToken === lockToken) {
+          await this.redis.del(BOOTSTRAP_LOCK_KEY).catch(() => undefined);
+        }
+      }
+    }
   }
 }

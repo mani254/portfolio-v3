@@ -48,12 +48,12 @@ const r2PublicDomain =
 
 const corsOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
-  : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173']
+  : ['http://localhost:1234', 'http://localhost:1235', 'http://localhost:1236']
 
 const serverURL =
   process.env.CMS_PUBLIC_URL ||
   process.env.NEXT_PUBLIC_CMS_URL ||
-  'http://localhost:3001'
+  'http://localhost:1236'
 
 const resolvedPayloadSecret = process.env.PAYLOAD_SECRET?.trim()
 if (!resolvedPayloadSecret && process.env.NODE_ENV === 'production') {
@@ -118,34 +118,34 @@ export default buildConfig({
   plugins: [
     ...(process.env.CLOUDFLARE_R2_ACCESS_KEY_ID && r2Endpoint
       ? [
-          s3Storage({
-            collections: {
-              media: {
-                generateFileURL: ({ filename, prefix }) => {
-                  const encodedFilename = encodeURIComponent(filename)
-                  if (r2PublicDomain) {
-                    const cleanDomain = r2PublicDomain.replace(/\/+$/, '')
-                    return prefix
-                      ? `${cleanDomain}/${prefix}/${encodedFilename}`
-                      : `${cleanDomain}/${encodedFilename}`
-                  }
-                  return `/api/media/file/${encodedFilename}`
-                },
-                disablePayloadAccessControl: true,
+        s3Storage({
+          collections: {
+            media: {
+              generateFileURL: ({ filename, prefix }) => {
+                const encodedFilename = encodeURIComponent(filename)
+                if (r2PublicDomain) {
+                  const cleanDomain = r2PublicDomain.replace(/\/+$/, '')
+                  return prefix
+                    ? `${cleanDomain}/${prefix}/${encodedFilename}`
+                    : `${cleanDomain}/${encodedFilename}`
+                }
+                return `/api/media/file/${encodedFilename}`
               },
+              ...(r2PublicDomain ? { disablePayloadAccessControl: true } : {}),
             },
-            bucket: process.env.CLOUDFLARE_R2_BUCKET_NAME || 'portfolio-assets',
-            config: {
-              credentials: {
-                accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || '',
-                secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || '',
-              },
-              region: 'auto',
-              endpoint: r2Endpoint,
-              forcePathStyle: true,
+          },
+          bucket: process.env.CLOUDFLARE_R2_BUCKET_NAME || 'portfolio-assets',
+          config: {
+            credentials: {
+              accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || '',
+              secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || '',
             },
-          }),
-        ]
+            region: 'auto',
+            endpoint: r2Endpoint,
+            forcePathStyle: true,
+          },
+        }),
+      ]
       : []),
   ],
 })

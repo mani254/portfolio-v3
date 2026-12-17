@@ -127,3 +127,13 @@ export interface VerifyOtpInput {
   otp: string;
   purpose: OtpPurpose;
 }
+
+export interface BootstrapAdminStatusResponse {
+  canBootstrap: boolean;
+}
+
+export interface BootstrapAdminRequest {
+  name: string;
+  email: string;
+  password: string;
+}

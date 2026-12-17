@@ -48,7 +48,7 @@ export function resolveMediaInfo(
 
   // Unpopulated string ID
   return {
-    url: typeof media === 'string' && media.startsWith('http') ? media : null,
+    url: typeof media === 'string' && /^https?:\/\//i.test(media) ? media : null,
     alt: fallbackAlt,
   }
 }

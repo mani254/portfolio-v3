@@ -54,6 +54,13 @@ const chatSchema = new Schema(
 chatSchema.index({ sessionId: 1, updatedAt: -1 });
 chatSchema.index({ status: 1, updatedAt: -1 });
 chatSchema.index({ sessionId: 1, type: 1, status: 1 });
+chatSchema.index(
+  { sessionId: 1, type: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { type: 'ai_assistant' },
+  },
+);
 
 export type RawChatDocument = InferSchemaType<typeof chatSchema> & {
   _id: mongoose.Types.ObjectId;

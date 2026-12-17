@@ -6,6 +6,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -127,28 +128,30 @@ export function ContactForm() {
             name="name"
             render={({ field }) => (
               <FormItem className="space-y-1">
-                <FormControl>
-                  <div className="relative group pt-4">
-                    <AnimatePresence>
-                      {field.value && (
-                        <motion.span
-                          initial={{ opacity: 0, y: 10, x: 0 }}
-                          animate={{ opacity: 1, y: -20, x: 0 }}
-                          exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
-                        >
-                          Your Name
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                <FormLabel className="sr-only">Your Name</FormLabel>
+                <div className="relative group pt-4">
+                  <AnimatePresence>
+                    {field.value && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ opacity: 0, y: 10, x: 0 }}
+                        animate={{ opacity: 1, y: -20, x: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                      >
+                        Your Name
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <FormControl>
                     <input
                       placeholder={field.value ? "" : "Your Name"}
                       className="w-full bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary"
                       {...field}
                     />
-                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -159,29 +162,31 @@ export function ContactForm() {
             name="email"
             render={({ field }) => (
               <FormItem className="space-y-1">
-                <FormControl>
-                  <div className="relative group pt-4">
-                    <AnimatePresence>
-                      {field.value && (
-                        <motion.span
-                          initial={{ opacity: 0, y: 10, x: 0 }}
-                          animate={{ opacity: 1, y: -20, x: 0 }}
-                          exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
-                        >
-                          Your Email
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                <FormLabel className="sr-only">Your Email</FormLabel>
+                <div className="relative group pt-4">
+                  <AnimatePresence>
+                    {field.value && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ opacity: 0, y: 10, x: 0 }}
+                        animate={{ opacity: 1, y: -20, x: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                      >
+                        Your Email
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <FormControl>
                     <input
                       placeholder={field.value ? "" : "Your Email"}
                       type="email"
                       className="w-full bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary"
                       {...field}
                     />
-                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -192,28 +197,30 @@ export function ContactForm() {
             name="company"
             render={({ field }) => (
               <FormItem className="space-y-1">
-                <FormControl>
-                  <div className="relative group pt-4">
-                    <AnimatePresence>
-                      {field.value && (
-                        <motion.span
-                          initial={{ opacity: 0, y: 10, x: 0 }}
-                          animate={{ opacity: 1, y: -20, x: 0 }}
-                          exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
-                        >
-                          Company / Team (Optional)
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                <FormLabel className="sr-only">Company or Team (Optional)</FormLabel>
+                <div className="relative group pt-4">
+                  <AnimatePresence>
+                    {field.value && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ opacity: 0, y: 10, x: 0 }}
+                        animate={{ opacity: 1, y: -20, x: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                      >
+                        Company / Team (Optional)
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <FormControl>
                     <input
                       placeholder={field.value ? "" : "Company / Team (Optional)"}
                       className="w-full bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary"
                       {...field}
                     />
-                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -224,20 +231,22 @@ export function ContactForm() {
             name="phoneNo"
             render={({ field }) => (
               <FormItem className="space-y-1">
-                <FormControl>
-                  <div className="relative group border-b border-border/60 py-1 pt-4 focus-within:border-primary transition-all duration-300">
-                    <AnimatePresence>
-                      {field.value && (
-                        <motion.span
-                          initial={{ opacity: 0, y: 10, x: 0 }}
-                          animate={{ opacity: 1, y: -20, x: 0 }}
-                          exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
-                        >
-                          Phone Number (Optional)
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                <FormLabel className="sr-only">Phone Number (Optional)</FormLabel>
+                <div className="relative group border-b border-border/60 py-1 pt-4 focus-within:border-primary transition-all duration-300">
+                  <AnimatePresence>
+                    {field.value && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ opacity: 0, y: 10, x: 0 }}
+                        animate={{ opacity: 1, y: -20, x: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                      >
+                        Phone Number (Optional)
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <FormControl>
                     <PhoneInput
                       placeholder={field.value ? "" : "Phone Number (Optional)"}
                       value={field.value as Value}
@@ -245,9 +254,9 @@ export function ContactForm() {
                       defaultCountry="IN"
                       className="phone-input-custom outline-none focus:outline-none focus:ring-none"
                     />
-                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -259,28 +268,30 @@ export function ContactForm() {
               name="description"
               render={({ field }) => (
                 <FormItem className="space-y-1">
-                  <FormControl>
-                    <div className="relative group pt-4">
-                      <AnimatePresence>
-                        {field.value && (
-                          <motion.span
-                            initial={{ opacity: 0, y: 10, x: 0 }}
-                            animate={{ opacity: 1, y: -20, x: 0 }}
-                            exit={{ opacity: 0, y: 10 }}
-                            className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
-                          >
-                            Message
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                  <FormLabel className="sr-only">Message</FormLabel>
+                  <div className="relative group pt-4">
+                    <AnimatePresence>
+                      {field.value && (
+                        <motion.span
+                          aria-hidden="true"
+                          initial={{ opacity: 0, y: 10, x: 0 }}
+                          animate={{ opacity: 1, y: -20, x: 0 }}
+                          exit={{ opacity: 0, y: 10 }}
+                          className="absolute left-0 top-4 font-mono text-[10px] uppercase tracking-widest font-bold text-muted-foreground"
+                        >
+                          Message
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    <FormControl>
                       <textarea
                         placeholder={field.value ? "" : "Tell me about the role, team, or conversation..."}
                         className="w-full min-h-[120px] bg-transparent border-b border-border/60 py-1 text-sm outline-none transition-all placeholder:text-muted-foreground/60 focus:border-primary resize-none"
                         {...field}
                       />
-                      <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
-                    </div>
-                  </FormControl>
+                    </FormControl>
+                    <div className="absolute bottom-0 left-0 h-[1.5px] w-0 bg-primary transition-all duration-500 group-focus-within:w-full" />
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

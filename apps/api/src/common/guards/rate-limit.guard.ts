@@ -21,6 +21,16 @@ interface MemoryBucket {
   resetAtMs: number;
 }
 
+const ATOMIC_INCR_WITH_TTL_LUA = `
+local current = redis.call('INCR', KEYS[1])
+local ttl = redis.call('TTL', KEYS[1])
+if current == 1 or ttl < 0 then
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+  ttl = tonumber(ARGV[1])
+end
+return { current, ttl }
+`;
+
 /**
  * Distributed Redis-backed HTTP rate limiter with an automatic in-memory fallback
  * if Redis is unavailable. Only enforces routes decorated with `@RateLimit(...)`.
@@ -54,7 +64,7 @@ export class RateLimitGuard implements CanActivate {
     const prefix =
       options.keyPrefix ||
       `${context.getClass().name}:${context.getHandler().name}`;
-    const clientIp = this.extractClientIp(request);
+    const clientIp = request.ip || 'unknown';
     const actor = request.user?._id ? `u:${request.user._id}` : `ip:${clientIp}`;
     const windowIdx = Math.floor(Date.now() / (options.windowSeconds * 1000));
     const bucketKey = `http_rl:${prefix}:${actor}:${windowIdx}`;
@@ -80,30 +90,20 @@ export class RateLimitGuard implements CanActivate {
     return true;
   }
 
-  private extractClientIp(request: FastifyRequest): string {
-    const forwarded = request.headers['x-forwarded-for'];
-    if (typeof forwarded === 'string' && forwarded.trim()) {
-      return forwarded.split(',')[0]!.trim();
-    }
-    return request.ip || 'unknown';
-  }
-
   private async incrementBucket(
     key: string,
     windowSeconds: number,
   ): Promise<{ count: number; resetAfterSec: number }> {
     if (this.redis.status === 'ready') {
       try {
-        const pipeline = this.redis.pipeline();
-        pipeline.incr(key);
-        pipeline.ttl(key);
-        const results = await pipeline.exec();
-        const count = (results?.[0]?.[1] as number) ?? 1;
-        const ttl = (results?.[1]?.[1] as number) ?? -1;
-
-        if (count === 1 || ttl === -1) {
-          await this.redis.expire(key, windowSeconds + 2);
-        }
+        const res = (await this.redis.eval(
+          ATOMIC_INCR_WITH_TTL_LUA,
+          1,
+          key,
+          String(windowSeconds + 2),
+        )) as [number, number];
+        const count = Number(res?.[0] ?? 1);
+        const ttl = Number(res?.[1] ?? windowSeconds);
 
         return {
           count,
@@ -116,7 +116,6 @@ export class RateLimitGuard implements CanActivate {
     }
 
     const now = Date.now();
-    // Prune expired buckets lazily when map grows
     if (this.memoryBuckets.size > 5000) {
       for (const [k, v] of this.memoryBuckets.entries()) {
         if (v.resetAtMs <= now) this.memoryBuckets.delete(k);

@@ -167,13 +167,26 @@ export class OtpRepository {
       };
     }
 
-    // Match succeeded!
-    doc.isVerified = true;
-    await doc.save();
+    // Match succeeded — atomically mark verified if still unconsumed and within attempts
+    const verifiedDoc = await OtpModel.findOneAndUpdate(
+      {
+        _id: doc._id,
+        consumedAt: { $exists: false },
+        attempts: { $lt: maxAttempts },
+      },
+      { $set: { isVerified: true } },
+      { new: true },
+    )
+      .lean<RawOtpDocument>()
+      .exec();
+
+    if (!verifiedDoc) {
+      return { valid: false, reason: 'NOT_FOUND' };
+    }
 
     return {
       valid: true,
-      record: toOtpEntity(doc.toObject() as RawOtpDocument),
+      record: toOtpEntity(verifiedDoc),
     };
   }
 
@@ -181,12 +194,39 @@ export class OtpRepository {
    * Atomically consumes a verified OTP so it can never be reused.
    */
   async consumeOtp(id: string): Promise<boolean> {
-    const doc = await OtpModel.findByIdAndUpdate(
-      id,
+    const doc = await OtpModel.findOneAndUpdate(
+      { _id: id, isVerified: true, consumedAt: { $exists: false } },
       { $set: { consumedAt: new Date() } },
       { new: true },
     ).exec();
     return doc !== null;
+  }
+
+  /**
+   * Verifies `plainOtp` against a verified OTP record and atomically consumes it.
+   */
+  async consumeVerifiedOtp(
+    targetOrEmail: string,
+    purpose: 'register' | 'forgot_password' | 'verify_email' | 'verify_phone',
+    plainOtp: string,
+  ): Promise<boolean> {
+    const normalized = targetOrEmail.toLowerCase().trim();
+    const record = await OtpModel.findOne({
+      $or: [{ target: normalized }, { email: normalized }],
+      purpose,
+      isVerified: true,
+      expiresAt: { $gt: new Date() },
+      consumedAt: { $exists: false },
+    })
+      .sort({ createdAt: -1 })
+      .lean<RawOtpDocument>()
+      .exec();
+
+    if (!record || !compareOtp(plainOtp, record.hashedOtp)) {
+      return false;
+    }
+
+    return this.consumeOtp(record._id.toString());
   }
 
   /**

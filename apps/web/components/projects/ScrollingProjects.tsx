@@ -6,8 +6,8 @@ import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { useEffect, useRef, useSyncExternalStore } from "react"
+import Link from "next/link"
+import { useEffect, useRef } from "react"
 import ProjectContent from "./ProjectContent"
 
 gsap.registerPlugin(ScrollTrigger)
@@ -16,59 +16,69 @@ interface Props {
   projects: FormatedProject[]
 }
 
-const emptySubscribe = () => () => {}
-
 export default function ScrollingProjects({ projects }: Props) {
-  const router = useRouter()
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
-
   const containerRef = useRef<HTMLDivElement>(null)
   const bgRef = useRef<HTMLDivElement>(null)
 
   const sectionRefs = useRef<HTMLDivElement[]>([])
-  const imageBoxes = useRef<HTMLDivElement[]>([])
+  const imageBoxes = useRef<(HTMLAnchorElement | null)[]>([])
   const contentRefs = useRef<HTMLDivElement[]>([])
 
   // COLOR CHANGE (theme-aware)
   useEffect(() => {
-    if (!mounted) return
+    const applyThemeBoxColors = () => {
+      imageBoxes.current.forEach((box, idx) => {
+        if (box) {
+          box.style.background = getProjectColor(idx).boxColor
+        }
+      })
+    }
+    applyThemeBoxColors()
 
     const ctx = gsap.context(() => {
       sectionRefs.current.forEach((el, index) => {
         if (!el) return
-        const isLast = index === sectionRefs.current.length - 1
 
         ScrollTrigger.create({
           trigger: el,
-          start: `top ${index === 0 ? "15%" : "50%"}`,
-          end: `bottom ${isLast ? "90%" : "50%"}`,
-          toggleActions: "play none none reverse",
+          start: "top 50%",
+          end: "bottom 50%",
           onEnter: () =>
             gsap.to(bgRef.current, {
               backgroundColor: getProjectColor(index).backgroundColor,
-              duration: 0.2
+              duration: 0.35,
+              overwrite: "auto",
             }),
           onEnterBack: () =>
             gsap.to(bgRef.current, {
               backgroundColor: getProjectColor(index).backgroundColor,
-              duration: 0.2
+              duration: 0.35,
+              overwrite: "auto",
             }),
-          onLeave: () =>
-            gsap.to(bgRef.current, {
-              backgroundColor: "transparent",
-              duration: 0.2
-            }),
-          onLeaveBack: () =>
-            gsap.to(bgRef.current, {
-              backgroundColor: "transparent",
-              duration: 0.2
-            }),
-          scrub: 1
+          onLeave: () => {
+            if (index === sectionRefs.current.length - 1) {
+              gsap.to(bgRef.current, {
+                backgroundColor: "transparent",
+                duration: 0.35,
+                overwrite: "auto",
+              })
+            }
+          },
+          onLeaveBack: () => {
+            if (index === 0) {
+              gsap.to(bgRef.current, {
+                backgroundColor: "transparent",
+                duration: 0.35,
+                overwrite: "auto",
+              })
+            }
+          },
         })
       })
     }, containerRef)
 
     const onThemeChange = () => {
+      applyThemeBoxColors()
       if (bgRef.current) {
         bgRef.current.style.backgroundColor = "transparent"
       }
@@ -79,18 +89,17 @@ export default function ScrollingProjects({ projects }: Props) {
       ctx.revert()
       window.removeEventListener("portfolio-theme-change", onThemeChange)
     }
-  }, [projects, mounted])
+  }, [projects])
 
 
   // IMAGE ANIMATION (same as services)
   useEffect(() => {
-    if (!mounted) return
     const ctx = gsap.context(() => {
       sectionRefs.current.forEach((el, index) => {
         const isLast = index === sectionRefs.current.length - 1
-        if (!el || !imageBoxes.current[index] || isLast) return
-        const imageWrapper =
-          imageBoxes.current[index].querySelector(".image-wrapper")
+        const box = imageBoxes.current[index]
+        if (!el || !box || isLast) return
+        const imageWrapper = box.querySelector(".image-wrapper")
         if (!imageWrapper) return
         gsap.fromTo(
           imageWrapper,
@@ -106,7 +115,7 @@ export default function ScrollingProjects({ projects }: Props) {
           }
         )
         gsap.fromTo(
-          imageBoxes.current[index],
+          box,
           { clipPath: "inset(0px 0px 0%)" },
           {
             clipPath: "inset(0px 0px 100%)",
@@ -121,34 +130,31 @@ export default function ScrollingProjects({ projects }: Props) {
       })
     }, containerRef)
     return () => ctx.revert()
-  }, [projects, mounted])
+  }, [projects])
 
 
   // TEXT ANIMATION
   useEffect(() => {
-    if (!mounted) return
     const ctx = gsap.context(() => {
       contentRefs.current.forEach((el) => {
         if (!el) return
         gsap.to(el, {
-          y: "-50",
+          y: -50,
           scrollTrigger: {
             trigger: el,
-            start: "top 0%",
-            end: "top 50%",
+            start: "top 80%",
+            end: "top 20%",
             scrub: true
           }
         })
       })
     }, containerRef)
     return () => ctx.revert()
-  }, [projects, mounted])
-
-  if (!mounted) return <div className="min-h-screen" />
+  }, [projects])
 
   return (
     <div>
-      <div ref={bgRef} className="w-full h-full fixed inset-0 transition-colors duration-500 -z-10 overflow-hidden"></div>
+      <div ref={bgRef} className="w-full h-full fixed inset-0 -z-10 overflow-hidden" />
       <div
         ref={containerRef}
         className="flex relative container gap-5"
@@ -158,14 +164,15 @@ export default function ScrollingProjects({ projects }: Props) {
           <div className="h-screen sticky top-0 flex items-center justify-center">
             <div className="w-full aspect-16/12 rounded-3xl relative overflow-hidden">
               {projects.map((project, index) => (
-                <div
+                <Link
                   key={project._id}
-                  ref={(el) => { if (el) imageBoxes.current[index] = el }}
+                  href={`/projects/${project.slug}`}
+                  ref={(el) => { imageBoxes.current[index] = el }}
+                  aria-label={`View ${project.title} project`}
                   className="w-full h-full absolute p-8 flex items-center justify-center cursor-pointer"
-                  onClick={() => router.push(`/projects/${project.slug}`)}
                   style={{
                     zIndex: projects.length - index,
-                    background: getProjectColor(index).boxColor
+                    background: getProjectColor(index, "dark").boxColor
                   }}
                 >
                   <div className="image-wrapper relative w-full aspect-video rounded-2xl overflow-hidden shadow-xl border border-white/10">
@@ -173,11 +180,16 @@ export default function ScrollingProjects({ projects }: Props) {
                       src={project.mainImage}
                       alt={project.mainImageAlt || `${project.title} - Showcase preview`}
                       fill
+                      sizes="(max-width: 1280px) 55vw, 680px"
+                      unoptimized={
+                        project.mainImage.includes("/api/media") ||
+                        project.mainImage.startsWith("http://localhost")
+                      }
                       className="object-cover"
                     />
                     <div className="absolute inset-0 bg-black/5" />
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>

@@ -1,15 +1,10 @@
 import type { CollectionBeforeChangeHook } from 'payload'
 import { APIError } from 'payload'
 import { allocateCourseLessonNumber } from '@/utilities/courseSequence'
+import { extractRelationId } from '@/utilities/relations'
 
 /**
  * Assigns an atomic, concurrency-safe pageNumber to a course lesson upon publication.
- *
- * Enforces:
- * 1. Draft course articles DO NOT consume sequence numbers.
- * 2. On first publication, allocates the next sequential number in the parent course.
- * 3. Editing or republishing preserves the existing pageNumber.
- * 4. News and Blog articles are purged of course/pageNumber data.
  */
 export const generateCoursePageNumber: CollectionBeforeChangeHook = async ({
   data,
@@ -31,39 +26,21 @@ export const generateCoursePageNumber: CollectionBeforeChangeHook = async ({
     return data
   }
 
-  // If status is not published (e.g. saving draft), do not allocate page number
   const isPublishing = data._status === 'published'
   if (!isPublishing) {
     return data
   }
 
-  const origMeta = (originalDoc as { courseMetadata?: { pageNumber?: number; course?: unknown } } | undefined)?.courseMetadata
+  const origMeta = (
+    originalDoc as
+      | { courseMetadata?: { pageNumber?: number; course?: unknown } }
+      | undefined
+  )?.courseMetadata
 
-  // Extract existing page number if previously allocated
-  const existingNumber =
-    data.pageNumber ??
-    data.courseMetadata?.pageNumber ??
-    originalDoc?.pageNumber ??
-    origMeta?.pageNumber
-
-  if (typeof existingNumber === 'number' && existingNumber > 0) {
-    data.pageNumber = existingNumber
-    if (data.courseMetadata) {
-      data.courseMetadata.pageNumber = existingNumber
-    }
-    return data
-  }
-
-  // Extract course ID
-  const rawCourse =
-    data.course ||
-    data.courseMetadata?.course ||
-    originalDoc?.course ||
-    origMeta?.course
-
-  const courseId = typeof rawCourse === 'object' && rawCourse !== null
-    ? (rawCourse as { id: string | number }).id
-    : rawCourse
+  const origCourseId = extractRelationId(originalDoc?.course ?? origMeta?.course)
+  const courseId = extractRelationId(
+    data.course ?? data.courseMetadata?.course ?? originalDoc?.course ?? origMeta?.course,
+  )
 
   if (!courseId) {
     throw new APIError(
@@ -74,9 +51,27 @@ export const generateCoursePageNumber: CollectionBeforeChangeHook = async ({
     )
   }
 
-  // Atomically allocate the next lesson sequence number
+  const courseChanged =
+    origCourseId !== undefined && String(courseId) !== String(origCourseId)
+
+  const existingNumber = courseChanged
+    ? null
+    : (data.pageNumber ??
+      data.courseMetadata?.pageNumber ??
+      originalDoc?.pageNumber ??
+      origMeta?.pageNumber)
+
+  if (typeof existingNumber === 'number' && existingNumber > 0) {
+    data.pageNumber = existingNumber
+    if (data.courseMetadata) {
+      data.courseMetadata.pageNumber = existingNumber
+    }
+    return data
+  }
+
   const assignedNumber = await allocateCourseLessonNumber({
     payload: req.payload,
+    req,
     courseId,
     currentArticleId: originalDoc?.id,
     existingPageNumber: existingNumber,

@@ -132,4 +132,9 @@ export class UserRepository {
   async countAll(): Promise<number> {
     return UserModel.countDocuments().exec();
   }
+
+  async deleteById(id: string): Promise<void> {
+    if (!mongoose.isValidObjectId(id)) return;
+    await UserModel.findByIdAndDelete(id).exec();
+  }
 }

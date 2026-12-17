@@ -4,9 +4,9 @@
   "description": "Next.js frontend application for the public portfolio website",
   "private": true,
   "scripts": {
-    "dev": "node -e \"require('child_process').execSync('next dev -p 3000 --webpack',{stdio:'inherit',env:{...process.env,NODE_ENV:'development'}})\"",
+    "dev": "node -e \"require('child_process').execSync('next dev -p 1234 --webpack',{stdio:'inherit',env:{...process.env,NODE_ENV:'development'}})\"",
     "build": "node -e \"require('child_process').execSync('next build --webpack',{stdio:'inherit',env:{...process.env,NODE_ENV:'production'}})\"",
-    "start": "next start -p 3000",
+    "start": "next start -p 1234",
     "typecheck": "tsc --noEmit",
     "clean": "node -e \"['.next','node_modules'].forEach(d=>{try{require('fs').rmSync(d,{recursive:true,force:true})}catch(e){}})\""
   },

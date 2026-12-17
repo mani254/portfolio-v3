@@ -492,191 +492,189 @@ export interface Article {
   /**
    * Organize your article into distinct navigable sections. Each section can hold multiple content blocks and automatically forms the Table of Contents.
    */
-  sections?:
-    | {
-        title: string;
-        /**
-         * Stable URL hash anchor (#anchor-id). Auto-generated from title.
-         */
-        anchorId: string;
-        /**
-         * Exclude heading from Table of Contents.
-         */
-        hideFromToc?: boolean | null;
-        /**
-         * Optional introductory summary for this specific section.
-         */
-        description?: string | null;
-        content: (
-          | {
-              content: {
-                root: {
-                  type: string;
-                  children: {
-                    type: any;
-                    version: number;
-                    [k: string]: unknown;
-                  }[];
-                  direction: ('ltr' | 'rtl') | null;
-                  format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-                  indent: number;
-                  version: number;
-                };
+  sections: {
+    title: string;
+    /**
+     * Stable URL hash anchor (#anchor-id). Auto-generated from title.
+     */
+    anchorId: string;
+    /**
+     * Exclude heading from Table of Contents.
+     */
+    hideFromToc?: boolean | null;
+    /**
+     * Optional introductory summary for this specific section.
+     */
+    description?: string | null;
+    content: (
+      | {
+          content: {
+            root: {
+              type: string;
+              children: {
+                type: any;
+                version: number;
                 [k: string]: unknown;
-              };
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'richText';
-            }
-          | {
-              title?: string | null;
-              filename?: string | null;
-              language:
-                | 'typescript'
-                | 'javascript'
-                | 'python'
-                | 'rust'
-                | 'go'
-                | 'bash'
-                | 'json'
-                | 'html'
-                | 'css'
-                | 'sql'
-                | 'markdown'
-                | 'yaml'
-                | 'dockerfile'
-                | 'csharp'
-                | 'java'
-                | 'cpp'
-                | 'php'
-                | 'plaintext';
-              code: string;
-              showLineNumbers?: boolean | null;
-              startingLineNumber?: number | null;
-              highlightedLines?: string | null;
-              enableCopy?: boolean | null;
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'code';
-            }
-          | {
-              image: string | Media;
-              /**
-               * Screen reader accessibility description.
-               */
-              alt?: string | null;
-              /**
-               * Displayed underneath the image.
-               */
-              caption?: string | null;
-              alignment?: ('left' | 'center' | 'right' | 'fullWidth') | null;
-              displayWidth?: ('normal' | 'wide' | 'full') | null;
-              link?: string | null;
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'image';
-            }
-          | {
-              provider: 'youtube' | 'vimeo' | 'cloudflare_stream' | 'direct_url' | 'other';
-              videoUrl: string;
-              title?: string | null;
-              caption?: string | null;
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'video';
-            }
-          | {
-              caption?: string | null;
-              hasHeaderRow?: boolean | null;
-              isResponsive?: boolean | null;
-              columns?:
-                | {
-                    header: string;
-                    alignment?: ('left' | 'center' | 'right') | null;
-                    id?: string | null;
-                  }[]
-                | null;
-              rows?:
-                | {
-                    cells?:
-                      | {
-                          value?: string | null;
-                          id?: string | null;
-                        }[]
-                      | null;
-                    id?: string | null;
-                  }[]
-                | null;
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'table';
-            }
-          | {
-              variant: 'info' | 'warning' | 'success' | 'danger' | 'note';
-              title?: string | null;
-              content: {
-                root: {
-                  type: string;
-                  children: {
-                    type: any;
-                    version: number;
-                    [k: string]: unknown;
-                  }[];
-                  direction: ('ltr' | 'rtl') | null;
-                  format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-                  indent: number;
-                  version: number;
-                };
+              }[];
+              direction: ('ltr' | 'rtl') | null;
+              format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+              indent: number;
+              version: number;
+            };
+            [k: string]: unknown;
+          };
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'richText';
+        }
+      | {
+          title?: string | null;
+          filename?: string | null;
+          language:
+            | 'typescript'
+            | 'javascript'
+            | 'python'
+            | 'rust'
+            | 'go'
+            | 'bash'
+            | 'json'
+            | 'html'
+            | 'css'
+            | 'sql'
+            | 'markdown'
+            | 'yaml'
+            | 'dockerfile'
+            | 'csharp'
+            | 'java'
+            | 'cpp'
+            | 'php'
+            | 'plaintext';
+          code: string;
+          showLineNumbers?: boolean | null;
+          startingLineNumber?: number | null;
+          highlightedLines?: string | null;
+          enableCopy?: boolean | null;
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'code';
+        }
+      | {
+          image: string | Media;
+          /**
+           * Screen reader accessibility description.
+           */
+          alt?: string | null;
+          /**
+           * Displayed underneath the image.
+           */
+          caption?: string | null;
+          alignment?: ('left' | 'center' | 'right' | 'fullWidth') | null;
+          displayWidth?: ('normal' | 'wide' | 'full') | null;
+          link?: string | null;
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'image';
+        }
+      | {
+          provider: 'youtube' | 'vimeo' | 'cloudflare_stream' | 'direct_url' | 'other';
+          videoUrl: string;
+          title?: string | null;
+          caption?: string | null;
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'video';
+        }
+      | {
+          caption?: string | null;
+          hasHeaderRow?: boolean | null;
+          isResponsive?: boolean | null;
+          columns?:
+            | {
+                header: string;
+                alignment?: ('left' | 'center' | 'right') | null;
+                id?: string | null;
+              }[]
+            | null;
+          rows?:
+            | {
+                cells?:
+                  | {
+                      value?: string | null;
+                      id?: string | null;
+                    }[]
+                  | null;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'table';
+        }
+      | {
+          variant: 'info' | 'warning' | 'success' | 'danger' | 'note';
+          title?: string | null;
+          content: {
+            root: {
+              type: string;
+              children: {
+                type: any;
+                version: number;
                 [k: string]: unknown;
-              };
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'callout';
-            }
-          | {
-              quote: string;
-              attribution?: string | null;
-              source?: string | null;
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'quote';
-            }
-          | {
-              provider: 'github_gist' | 'codepen' | 'twitter' | 'figma' | 'stackblitz' | 'spotify' | 'other';
-              url: string;
-              caption?: string | null;
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'embed';
-            }
-          | {
-              title?: string | null;
-              displayStyle?: ('cards' | 'list' | 'compact') | null;
-              /**
-               * Select articles manually to recommend to the reader.
-               */
-              articles: (string | Article)[];
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'relatedArticles';
-            }
-          | {
-              listType: 'bullet' | 'numbered' | 'check';
-              items?:
-                | {
-                    text: string;
-                    checked?: boolean | null;
-                    id?: string | null;
-                  }[]
-                | null;
-              id?: string | null;
-              blockName?: string | null;
-              blockType: 'list';
-            }
-        )[];
-        id?: string | null;
-      }[]
-    | null;
+              }[];
+              direction: ('ltr' | 'rtl') | null;
+              format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+              indent: number;
+              version: number;
+            };
+            [k: string]: unknown;
+          };
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'callout';
+        }
+      | {
+          quote: string;
+          attribution?: string | null;
+          source?: string | null;
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'quote';
+        }
+      | {
+          provider: 'github_gist' | 'codepen' | 'twitter' | 'figma' | 'stackblitz' | 'spotify' | 'other';
+          url: string;
+          caption?: string | null;
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'embed';
+        }
+      | {
+          title?: string | null;
+          displayStyle?: ('cards' | 'list' | 'compact') | null;
+          /**
+           * Select articles manually to recommend to the reader.
+           */
+          articles: (string | Article)[];
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'relatedArticles';
+        }
+      | {
+          listType: 'bullet' | 'numbered' | 'check';
+          items?:
+            | {
+                text: string;
+                checked?: boolean | null;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+          blockName?: string | null;
+          blockType: 'list';
+        }
+    )[];
+    id?: string | null;
+  }[];
   /**
    * Credited author for this article.
    */

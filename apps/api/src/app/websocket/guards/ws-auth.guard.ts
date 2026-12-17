@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { type UserEntity, UserRepository } from '@org/dal';
 import { Socket } from 'socket.io';
+import { toWebHeaders } from '../../../common';
 import { auth } from '../../auth/better-auth.config';
 
 @Injectable()
@@ -22,22 +23,30 @@ export class WsAuthGuard implements CanActivate {
   async validateSocket(client: Socket): Promise<boolean> {
     try {
       const handshake = client.handshake;
+      const rawAuthHeader = handshake.headers?.['authorization'];
+      const headerToken =
+        typeof rawAuthHeader === 'string'
+          ? rawAuthHeader.replace(/^bearer\s+/i, '').trim()
+          : undefined;
       const token =
-        handshake.auth?.['token'] ||
-        handshake.headers?.['authorization']?.replace('Bearer ', '') ||
-        handshake.query?.['token'];
+        (typeof handshake.auth?.['token'] === 'string'
+          ? handshake.auth['token'].trim()
+          : undefined) ||
+        headerToken ||
+        (typeof handshake.query?.['token'] === 'string'
+          ? handshake.query['token'].trim()
+          : undefined);
 
-      if (!token || typeof token !== 'string') {
+      if (!token && !handshake.headers.cookie) {
         this.logger.warn(
-          `[WsAuthGuard] Missing session token on socket connection ${client.id}`,
+          `[WsAuthGuard] Missing credentials on socket connection ${client.id}`,
         );
         return false;
       }
 
-      const headers = new Headers();
-      headers.append('authorization', `Bearer ${token}`);
-      if (handshake.headers.cookie) {
-        headers.append('cookie', handshake.headers.cookie);
+      const headers = toWebHeaders(handshake.headers);
+      if (token) {
+        headers.set('authorization', `Bearer ${token}`);
       }
 
       const session = await auth.api.getSession({ headers });
@@ -60,7 +69,6 @@ export class WsAuthGuard implements CanActivate {
         return false;
       }
 
-      // Attach user entity to socket client data
       client.data.user = userEntity;
       return true;
     } catch (err: unknown) {

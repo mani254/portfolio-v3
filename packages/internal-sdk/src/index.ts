@@ -25,6 +25,7 @@ export * from './auth/hooks/use-google-login';
 export * from './auth/hooks/use-phone-verification';
 export * from './auth/hooks/use-admin-auth';
 export * from './auth/hooks/use-admin-login';
+export * from './auth/hooks/use-bootstrap-admin';
 
 // User API & TanStack Query Hooks
 export * from './user/api/user.api';
@@ -69,6 +70,8 @@ export type {
   VerifyPhoneOtpResponse,
   ForgotPasswordRequest,
   OtpPurpose,
+  BootstrapAdminRequest,
+  BootstrapAdminStatusResponse,
   UserSummary,
   ChatDto,
   ChatMessagesPage,

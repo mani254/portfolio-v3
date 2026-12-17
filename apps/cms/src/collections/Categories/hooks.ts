@@ -1,48 +1,46 @@
 import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
-import { generateUniqueSlug } from '../../utilities/slug.ts'
+import { createSlugBeforeValidateHook } from '../../hooks/shared/slugHook.ts'
+import { extractRelationId } from '../../utilities/relations.ts'
 import { assertCategoryNotReferenced } from '../../utilities/referentialIntegrity.ts'
+
+const MAX_ANCESTOR_DEPTH = 50
+const slugHook = createSlugBeforeValidateHook('categories', 'name')
 
 export const categoriesHooks: CollectionConfig['hooks'] = {
   beforeValidate: [
-    async ({ data, req, operation, originalDoc }) => {
+    async (args) => {
+      const data = (await slugHook(args)) ?? args.data
       if (!data) return data
 
-      // Auto-generate unique slug on create, when cleared, or when modified
-      const sourceName = data.name || originalDoc?.name
-      if (
-        sourceName &&
-        (!data.slug ||
-          operation === 'create' ||
-          (data.slug && data.slug !== originalDoc?.slug))
-      ) {
-        data.slug = await generateUniqueSlug({
-          collection: 'categories',
-          payload: req.payload,
-          slug: data.slug || sourceName,
-          docId: originalDoc?.id,
-        })
-      }
-
-      // Prevent circular parent references
+      const { req, originalDoc } = args
       const docId = originalDoc?.id || (data as { id?: string | number })?.id
-      const parentId = typeof data.parent === 'object' && data.parent !== null
-        ? (data.parent as { id: string | number }).id
-        : data.parent
+      const parentId = extractRelationId(data.parent)
 
       if (docId && parentId) {
         if (String(docId) === String(parentId)) {
-          throw new APIError('A category cannot designate itself as its own parent category.', 400, undefined, true)
+          throw new APIError(
+            'A category cannot designate itself as its own parent category.',
+            400,
+            undefined,
+            true,
+          )
         }
 
-        // Traverse upwards from the prospective parent to ensure the current category is not in the ancestor tree
         let currentAncestorId: string | number | undefined = parentId
         const visitedAncestors = new Set<string>([String(docId)])
+        let depth = 0
 
-        while (currentAncestorId) {
+        while (currentAncestorId && depth < MAX_ANCESTOR_DEPTH) {
+          depth += 1
           const ancestorStr = String(currentAncestorId)
           if (visitedAncestors.has(ancestorStr)) {
-            throw new APIError('Circular hierarchy detected: a category cannot have one of its descendants as its parent.', 400, undefined, true)
+            throw new APIError(
+              'Circular hierarchy detected: a category cannot have one of its descendants as its parent.',
+              400,
+              undefined,
+              true,
+            )
           }
           visitedAncestors.add(ancestorStr)
 
@@ -51,14 +49,17 @@ export const categoriesHooks: CollectionConfig['hooks'] = {
               collection: 'categories',
               id: currentAncestorId,
               depth: 0,
+              req,
+              overrideAccess: true,
             })
 
-            const nextParent = ancestorDoc?.parent
-            currentAncestorId = typeof nextParent === 'object' && nextParent !== null
-              ? (nextParent as { id: string | number }).id
-              : (nextParent as string | number | undefined)
-          } catch {
-            break
+            currentAncestorId = extractRelationId(ancestorDoc?.parent)
+          } catch (err: unknown) {
+            const status = (err as { status?: number })?.status
+            if (status === 404) {
+              break
+            }
+            throw err
           }
         }
       }

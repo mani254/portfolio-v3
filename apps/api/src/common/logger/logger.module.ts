@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, RequestMethod } from '@nestjs/common';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
 import { ConfigService } from '@nestjs/config';
 
@@ -15,6 +15,7 @@ import { ConfigService } from '@nestjs/config';
         const isDev = config.get<string>('app.nodeEnv') !== 'production';
 
         return {
+          forRoutes: [{ path: '{*splat}', method: RequestMethod.ALL }],
           pinoHttp: {
             level: isDev ? 'debug' : 'info',
             // Disable pino-http verbose request header dumps; LoggingInterceptor handles clean single-line request logs

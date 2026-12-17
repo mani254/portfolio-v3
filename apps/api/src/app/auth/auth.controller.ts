@@ -23,6 +23,8 @@ import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import {
   AuthResponseDto,
+  BootstrapAdminRequestDto,
+  BootstrapAdminStatusResponseDto,
   ForgotPasswordRequestDto,
   GoogleLoginRequestDto,
   LoginRequestDto,
@@ -290,5 +292,44 @@ export class AuthController {
   })
   async getMe(@CurrentUser() user: UserEntity): Promise<UserResponseDto> {
     return this.authService.getMe(user);
+  }
+
+  @Public()
+  @Get('bootstrap-status')
+  @HttpCode(HttpStatus.OK)
+  @RateLimit({ limit: 30, windowSeconds: 60, keyPrefix: 'auth_bootstrap_status' })
+  @ApiOperation({
+    summary: 'Check whether initial Master Admin setup is available (0 users exist)',
+  })
+  @ApiResponse({
+    status: 200,
+    type: BootstrapAdminStatusResponseDto,
+    description: 'Bootstrap availability status',
+  })
+  async getBootstrapStatus(): Promise<BootstrapAdminStatusResponseDto> {
+    return this.authService.getBootstrapStatus();
+  }
+
+  @Public()
+  @Post('bootstrap-admin')
+  @HttpCode(HttpStatus.CREATED)
+  @RateLimit({ limit: 5, windowSeconds: 300, keyPrefix: 'auth_bootstrap_admin' })
+  @ApiOperation({
+    summary: 'Create the initial Master Admin account (only allowed when user count is 0)',
+  })
+  @ApiResponse({
+    status: 201,
+    type: AuthResponseDto,
+    description: 'Master admin account created and authenticated',
+  })
+  @ApiResponse({
+    status: 403,
+    type: ApiErrorResponseDto,
+    description: 'Setup already completed (users already exist)',
+  })
+  async bootstrapMasterAdmin(
+    @Body() dto: BootstrapAdminRequestDto,
+  ): Promise<AuthResponseDto> {
+    return this.authService.bootstrapMasterAdmin(dto);
   }
 }

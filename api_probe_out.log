@@ -1,0 +1,80 @@
+
+> @org/api@0.0.1 dev E:\personal\portfolio\apps\api
+> node ../../tools/scripts/validate-env.mjs --app api && nest start --watch
+
+✅ Environment validated for [api]
+>  SWC  Running...
+Watching for file changes.
+
+>  TSC  Found 0 issues.
+[DAL] MongoDB connected
+[11:40:30.202] [32mINFO[39m: [36mStarting Nest application...[39m [90m{"context":"NestFactory"}[39m
+[11:40:30.203] [32mINFO[39m: [36mConfigModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mLoggerModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mConfigHostModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mSmsService initialized in [development] mode[39m [90m{"context":"SmsService"}[39m
+[11:40:30.203] [32mINFO[39m: [36mConfigModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mTerminusModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mMailModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mContactModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mRedisModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mAiModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mAppModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mUserModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mHealthModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mLoggerModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mWebSocketModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mAuthModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mChatModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36mChunksModule dependencies initialized[39m [90m{"context":"InstanceLoader"}[39m
+[11:40:30.203] [32mINFO[39m: [36m✅ Connected to Redis instance at localhost:6379 (db: 0)[39m [90m{"context":"RedisProvider"}[39m
+[11:40:30.204] [32mINFO[39m: [36m✅ Redis WebSocket Pub/Sub Adapter initialized at localhost:6379[39m [90m{"context":"RedisIoAdapter"}[39m
+[11:40:30.204] [32mINFO[39m: [36mAppGateway subscribed to the "presence:ping" message[39m [90m{"context":"WebSocketsController"}[39m
+[11:40:30.204] [32mINFO[39m: [36mAppGateway subscribed to the "presence:get_online" message[39m [90m{"context":"WebSocketsController"}[39m
+[11:40:30.204] [32mINFO[39m: [36mChatGateway subscribed to the "chat:init" message[39m [90m{"context":"WebSocketsController"}[39m
+[11:40:30.204] [32mINFO[39m: [36mChatGateway subscribed to the "chat:clear" message[39m [90m{"context":"WebSocketsController"}[39m
+[11:40:30.204] [32mINFO[39m: [36mChatGateway subscribed to the "chat:message" message[39m [90m{"context":"WebSocketsController"}[39m
+[11:40:30.204] [32mINFO[39m: [36mChatGateway subscribed to the "chat:typing" message[39m [90m{"context":"WebSocketsController"}[39m
+[11:40:30.204] [33mWARN[39m: [36mUnsupported route path: "/api/*". In previous versions, the symbols ?, *, and + were used to denote optional or repeating path parameters. The latest version of "path-to-regexp" now requires the use of named parameters. For example, instead of using a route like /users/* to capture all routes starting with "/users", you should use /users/*path. For more details, refer to the migration guide. Attempting to auto-convert to "/api/{*path}"...[39m [90m{"context":"LegacyRouteConverter"}[39m
+[11:40:30.204] [33mWARN[39m: [36mUnsupported route path: "/api/*". In previous versions, the symbols ?, *, and + were used to denote optional or repeating path parameters. The latest version of "path-to-regexp" now requires the use of named parameters. For example, instead of using a route like /users/* to capture all routes starting with "/users", you should use /users/*path. For more details, refer to the migration guide. Attempting to auto-convert to "/api/{*path}"...[39m [90m{"context":"LegacyRouteConverter"}[39m
+[11:40:30.204] [32mINFO[39m: [36mHealthController {/api/health} (version: Neutral,1):[39m [90m{"context":"RoutesResolver"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/health, GET} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/health/overview, GET} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mAuthController {/api/auth} (version: Neutral,1):[39m [90m{"context":"RoutesResolver"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/send-otp, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/resend-otp, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/verify-otp, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/register, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/login, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/logout, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/google, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/forgot-password, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/send-phone-otp, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/verify-phone-otp, POST} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/me, GET} (version: Neutral,1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mBetterAuthController {/api/auth} (version: Neutral):[39m [90m{"context":"RoutesResolver"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/auth/*, ALL} (version: Neutral) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mUserController {/api/users} (version: 1):[39m [90m{"context":"RoutesResolver"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/users, GET} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mChunksController {/api/chunks} (version: 1):[39m [90m{"context":"RoutesResolver"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks/stats, GET} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks, GET} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks, POST} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks/:id, PUT} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks/:id, DELETE} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks/bulk, POST} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks/bulk-delete, POST} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chunks/upload, POST} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mChatController {/api/chats} (version: 1):[39m [90m{"context":"RoutesResolver"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chats, GET} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/chats/:chatId/messages, GET} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [32mINFO[39m: [36mContactController {/api/contact} (version: 1):[39m [90m{"context":"RoutesResolver"}[39m
+[11:40:30.204] [32mINFO[39m: [36mMapped {/api/contact, POST} (version: 1) route[39m [90m{"context":"RouterExplorer"}[39m
+[11:40:30.204] [33mWARN[39m: [36mChromaDB is not reachable at http://localhost:8000. Skipping initial seed.[39m [90m{"context":"AiService"}[39m
+[11:40:30.204] [32mINFO[39m: [36mNest application successfully started[39m [90m{"context":"NestApplication"}[39m
+[11:40:30.205] [32mINFO[39m: [36m✅ API running in [development] mode on port 5000[39m [90m{"context":"Bootstrap"}[39m
+[11:40:30.205] [32mINFO[39m: [36m📖 Swagger: http://localhost:5000/api/docs[39m [90m{"context":"Bootstrap"}[39m
+[11:40:30.205] [32mINFO[39m: [36m🏥 Health:  http://localhost:5000/api/v1/health[39m [90m{"context":"Bootstrap"}[39m
+E:\personal\portfolio\apps\api:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @org/api@0.0.1 dev: `node ../../tools/scripts/validate-env.mjs --app api && nest start --watch`
+Exit status 4294967295

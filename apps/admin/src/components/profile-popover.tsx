@@ -66,7 +66,7 @@ export function ProfilePopover({ user, onLogout }: ProfilePopoverProps) {
           <a
             href={
               (import.meta as unknown as { env?: { VITE_FRONTEND_URL?: string } })
-                .env?.VITE_FRONTEND_URL || 'http://localhost:3000'
+                .env?.VITE_FRONTEND_URL || 'http://localhost:1234'
             }
             target="_blank"
             rel="noreferrer"
@@ -76,7 +76,7 @@ export function ProfilePopover({ user, onLogout }: ProfilePopoverProps) {
               <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
               <span>User App</span>
             </span>
-            <span className="text-[10px] text-zinc-400 font-mono">:3000</span>
+            <span className="text-[10px] text-zinc-400 font-mono">:1234</span>
           </a>
         </div>
 

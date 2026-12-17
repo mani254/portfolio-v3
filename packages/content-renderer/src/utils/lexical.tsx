@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { resolveMediaInfo } from './media.js'
+import { sanitizeHref } from './url.js'
 
 // Lexical node format bitmask constants
 const IS_BOLD = 1
@@ -35,6 +37,20 @@ export interface LexicalNode {
 export interface SerializedLexicalEditorState {
   root: LexicalNode
   [key: string]: unknown
+}
+
+function resolveInternalDocHref(doc?: {
+  value?: string | { slug?: string; id?: string }
+  relationTo?: string
+}): string | null {
+  if (!doc || !doc.value || typeof doc.value !== 'object' || !doc.value.slug) {
+    return null
+  }
+  const slug = encodeURIComponent(doc.value.slug)
+  if (doc.relationTo === 'articles') return `/blogs/${slug}`
+  if (doc.relationTo === 'courses') return `/courses/${slug}`
+  if (doc.relationTo === 'projects') return `/projects/${slug}`
+  return `/${encodeURIComponent(doc.relationTo || 'content')}/${slug}`
 }
 
 /**
@@ -82,27 +98,48 @@ function renderFormattedText(text: string, format: number | string | undefined, 
 export function serializeLexicalNode(node: LexicalNode, index: number): React.ReactNode {
   const key = `${node.type}-${index}`
 
-  // Text leaf node
   if (node.type === 'text') {
     return renderFormattedText(node.text || '', node.format, key)
   }
 
-  // Linebreak leaf node
   if (node.type === 'linebreak') {
     return <br key={key} />
   }
 
-  // Horizontal rule leaf node
   if (node.type === 'horizontalrule') {
     return <hr key={key} className="my-8 border-t border-zinc-200 dark:border-zinc-800" />
   }
 
-  // Render children recursively
+  if (node.type === 'upload') {
+    const mediaInfo = resolveMediaInfo(
+      node.value as Parameters<typeof resolveMediaInfo>[0],
+      'cover',
+    )
+    if (!mediaInfo.url) return null
+    return (
+      <figure key={key} className="my-6 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <img
+          src={mediaInfo.url}
+          alt={mediaInfo.alt || ''}
+          width={mediaInfo.width ?? undefined}
+          height={mediaInfo.height ?? undefined}
+          loading="lazy"
+          decoding="async"
+          className="h-auto w-full object-cover"
+        />
+        {mediaInfo.caption && (
+          <figcaption className="px-3 py-2 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            {mediaInfo.caption}
+          </figcaption>
+        )}
+      </figure>
+    )
+  }
+
   const children = Array.isArray(node.children)
     ? node.children.map((child, i) => serializeLexicalNode(child, i))
     : null
 
-  // Structural nodes
   switch (node.type) {
     case 'root':
       return <React.Fragment key={key}>{children}</React.Fragment>
@@ -140,6 +177,19 @@ export function serializeLexicalNode(node: LexicalNode, index: number): React.Re
           {children}
         </blockquote>
       )
+
+    case 'code':
+      return (
+        <pre
+          key={key}
+          className="my-5 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-mono text-sm text-zinc-100"
+        >
+          <code>{children}</code>
+        </pre>
+      )
+
+    case 'code-highlight':
+      return <span key={key}>{node.text || children}</span>
 
     case 'list': {
       const isOrdered = node.listType === 'number'
@@ -193,12 +243,19 @@ export function serializeLexicalNode(node: LexicalNode, index: number): React.Re
 
     case 'link':
     case 'autolink': {
-      const url = node.fields?.url || '#'
+      const rawUrl =
+        node.fields?.linkType === 'internal'
+          ? resolveInternalDocHref(node.fields.doc)
+          : node.fields?.url
+      const safeUrl = sanitizeHref(rawUrl)
+      if (!safeUrl) {
+        return <span key={key}>{children}</span>
+      }
       const newTab = Boolean(node.fields?.newTab)
       return (
         <a
           key={key}
-          href={url}
+          href={safeUrl}
           target={newTab ? '_blank' : undefined}
           rel={newTab ? 'noopener noreferrer' : undefined}
           className="font-medium text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-800 transition-colors"
@@ -209,7 +266,6 @@ export function serializeLexicalNode(node: LexicalNode, index: number): React.Re
     }
 
     default:
-      // Unknown or unsupported container node — safely render its children
       return <React.Fragment key={key}>{children}</React.Fragment>
   }
 }
@@ -234,4 +290,3 @@ export function LexicalRenderer({
     </div>
   )
 }
-

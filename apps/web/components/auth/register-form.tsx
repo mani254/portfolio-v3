@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   ApiError,
   authApi,
@@ -46,8 +46,18 @@ export const RegisterForm = ({
   const registerMutation = useRegister();
 
   const router = useRouter();
+  const formId = useId();
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLoading = sendOtpMutation.isPending || googleLoading;
   const verifying = verifyOtpMutation.isPending || registerMutation.isPending;
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,14 +80,14 @@ export const RegisterForm = ({
     newOtp[index] = value;
     setOtp(newOtp);
     if (value && index < 5) {
-      const next = document.getElementById(`otp-${index + 1}`);
+      const next = document.getElementById(`${formId}-otp-${index + 1}`);
       next?.focus();
     }
   };
 
   const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
     if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      const prev = document.getElementById(`otp-${index - 1}`);
+      const prev = document.getElementById(`${formId}-otp-${index - 1}`);
       prev?.focus();
     }
   };
@@ -100,7 +110,10 @@ export const RegisterForm = ({
       });
       setVerified(true);
       notify.success('Account created', 'Your email has been verified.');
-      setTimeout(() => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = setTimeout(() => {
         if (onSuccess) {
           onSuccess();
         } else {
@@ -216,13 +229,13 @@ export const RegisterForm = ({
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="space-y-2">
                   <Label
-                    htmlFor="name"
+                    htmlFor={`${formId}-name`}
                     className="text-xs font-semibold text-foreground/70 ml-1"
                   >
                     Full Name
                   </Label>
                   <Input
-                    id="name"
+                    id={`${formId}-name`}
                     placeholder="John Doe"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -233,13 +246,13 @@ export const RegisterForm = ({
                 </div>
                 <div className="space-y-2">
                   <Label
-                    htmlFor="email"
+                    htmlFor={`${formId}-email`}
                     className="text-xs font-semibold text-foreground/70 ml-1"
                   >
                     Email
                   </Label>
                   <Input
-                    id="email"
+                    id={`${formId}-email`}
                     type="email"
                     placeholder="name@example.com"
                     value={email}
@@ -251,20 +264,20 @@ export const RegisterForm = ({
                 </div>
                 <div className="space-y-2">
                   <Label
-                    htmlFor="password"
+                    htmlFor={`${formId}-password`}
                     title="password"
                     className="text-xs font-semibold text-foreground/70 ml-1"
                   >
                     Password
                   </Label>
                   <Input
-                    id="password"
+                    id={`${formId}-password`}
                     type="password"
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={8}
                     disabled={isLoading}
                     className="h-11 bg-muted/30 border-muted-foreground/20 focus:border-primary/50 focus:ring-primary/20 transition-all rounded-xl placeholder:text-muted-foreground/40"
                   />
@@ -322,7 +335,10 @@ export const RegisterForm = ({
             <div className="flex flex-col items-center gap-2 text-center text-pretty">
               <button
                 type="button"
-                onClick={() => setScreen('register')}
+                onClick={() => {
+                  setError('');
+                  setScreen('register');
+                }}
                 className="self-start flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2"
               >
                 <ArrowLeft className="w-3 h-3" />
@@ -347,7 +363,7 @@ export const RegisterForm = ({
                 {otp.map((digit, i) => (
                   <Input
                     key={i}
-                    id={`otp-${i}`}
+                    id={`${formId}-otp-${i}`}
                     type="text"
                     inputMode="numeric"
                     maxLength={1}

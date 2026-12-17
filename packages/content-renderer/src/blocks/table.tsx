@@ -20,9 +20,11 @@ export function TableBlock({ block, className = '' }: TableBlockProps) {
     right: 'text-right',
   }
 
+  const isResponsive = block.isResponsive ?? true
+
   return (
     <div className={`table-block my-8 max-w-5xl mx-auto overflow-hidden ${className}`}>
-      <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800 shadow-xs">
+      <div className={`${isResponsive ? 'overflow-x-auto' : ''} rounded-lg border border-zinc-200 dark:border-zinc-800 shadow-xs`}>
         <table className="w-full border-collapse text-sm">
           {block.caption && (
             <caption className="sr-only">{block.caption}</caption>

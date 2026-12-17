@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node ../../tools/scripts/validate-env.mjs --app cms && cross-env NODE_OPTIONS=--no-deprecation next dev -p 3001",
+    "dev": "node ../../tools/scripts/validate-env.mjs --app cms && cross-env NODE_OPTIONS=--no-deprecation next dev -p 1236",
     "build": "cross-env NODE_ENV=production NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
-    "start": "node ../../tools/scripts/validate-env.mjs --app cms && next start -p 3001",
+    "start": "node ../../tools/scripts/validate-env.mjs --app cms && next start -p 1236",
     "clean": "node -e \"['.next','node_modules'].forEach(d=>{try{require('fs').rmSync(d,{recursive:true,force:true})}catch(e){}})\"",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types && node scripts/sync-types.mjs",

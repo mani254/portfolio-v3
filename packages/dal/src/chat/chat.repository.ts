@@ -31,24 +31,25 @@ export class ChatRepository {
   }
 
   async findOrCreateAiChat(sessionId: string, userId?: string): Promise<ChatEntity> {
-    const existing = await ChatModel.findOne({
-      sessionId,
-      type: 'ai_assistant',
-    })
+    const doc = await ChatModel.findOneAndUpdate(
+      { sessionId, type: 'ai_assistant' },
+      {
+        $setOnInsert: {
+          sessionId,
+          userId: userId && mongoose.isValidObjectId(userId) ? userId : null,
+          type: 'ai_assistant',
+        },
+      },
+      { upsert: true, new: true },
+    )
       .lean<RawChatDocument>()
       .exec();
 
-    if (existing) {
-      return toChatEntity(existing);
+    if (!doc) {
+      throw new Error('Failed to find or create AI assistant chat');
     }
 
-    const created = await ChatModel.create({
-      sessionId,
-      userId: userId ?? null,
-      type: 'ai_assistant',
-    });
-
-    return toChatEntity(created.toObject() as RawChatDocument);
+    return toChatEntity(doc);
   }
 
   async create(input: CreateChatInput): Promise<ChatEntity> {

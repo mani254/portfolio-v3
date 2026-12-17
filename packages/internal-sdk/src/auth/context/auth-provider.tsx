@@ -22,30 +22,50 @@ export interface AuthProviderProps {
   apiBaseUrl?: string;
 }
 
+function safeGetToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem('auth_token');
+  } catch {
+    return null;
+  }
+}
+
+function safeSetToken(value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem('auth_token', value);
+  } catch {
+    // Ignore storage quota / private-mode restrictions
+  }
+}
+
+function safeRemoveToken(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem('auth_token');
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
 export function AuthProvider({ children, apiBaseUrl }: AuthProviderProps) {
   const targetApiBaseUrl = apiBaseUrl || getEnvConfig().apiBaseUrl;
   const queryClient = useQueryClient();
   const [isInitialized, setIsInitialized] = React.useState(false);
   const [hasCookieSession, setHasCookieSession] = React.useState(false);
 
-  const [token, setTokenState] = React.useState<string | null>(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('auth_token');
-    }
-    return null;
-  });
+  const [token, setTokenState] = React.useState<string | null>(() =>
+    safeGetToken(),
+  );
 
   const setToken = React.useCallback((newToken: string) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('auth_token', newToken);
-    }
+    safeSetToken(newToken);
     setTokenState(newToken);
   }, []);
 
   const clearToken = React.useCallback(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('auth_token');
-    }
+    safeRemoveToken();
     setTokenState(null);
     setHasCookieSession(false);
   }, []);
@@ -69,14 +89,10 @@ export function AuthProvider({ children, apiBaseUrl }: AuthProviderProps) {
   React.useEffect(() => {
     configureApiClient({
       baseUrl: targetApiBaseUrl,
-      getToken: () =>
-        typeof window !== 'undefined'
-          ? localStorage.getItem('auth_token')
-          : null,
+      getToken: safeGetToken,
     });
 
-    const existingToken =
-      typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+    const existingToken = safeGetToken();
 
     if (existingToken) {
       setIsInitialized(true);

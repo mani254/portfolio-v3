@@ -1,4 +1,3 @@
-import SmoothScroll from "@/components/common/SmoothScroll";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllProjects, getProjectBySlug } from "@/lib/cms";
@@ -41,12 +40,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!project) {
     return {
-      title: "Project Not Found | Portfolio",
+      title: "Project Not Found",
       description: "The project you're looking for does not exist.",
     };
   }
 
-  const title = `${project.title} | Portfolio Projects`;
+  const title = project.title;
   const description = project.overview || `Learn more about the ${project.title} project.`;
 
   return {
@@ -99,9 +98,5 @@ export default async function ProjectDetailsPage({ params }: Props) {
     }
   }
 
-  return (
-    <SmoothScroll>
-      <ProjectDetailsClient project={project} nextProjects={nextProjects} />
-    </SmoothScroll>
-  );
+  return <ProjectDetailsClient project={project} nextProjects={nextProjects} />;
 }

@@ -1,6 +1,8 @@
 import type {
   AuthMessageResponse,
   AuthResponse,
+  BootstrapAdminRequest,
+  BootstrapAdminStatusResponse,
   ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
@@ -84,5 +86,15 @@ export const authApi = {
 
   logout: async (): Promise<AuthMessageResponse> => {
     return getApiClient().post('/auth/logout');
+  },
+
+  getBootstrapStatus: async (): Promise<BootstrapAdminStatusResponse> => {
+    return getApiClient().get('/auth/bootstrap-status');
+  },
+
+  bootstrapMasterAdmin: async (
+    req: BootstrapAdminRequest,
+  ): Promise<AuthResponse> => {
+    return getApiClient().post('/auth/bootstrap-admin', req);
   },
 };

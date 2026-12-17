@@ -34,6 +34,7 @@ export default function PhysicsLogo({ compact = false, className }: PhysicsLogoP
   );
 
   const [roleIndex, setRoleIndex] = useState(0);
+  const wakeLoopRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (compact) return;
@@ -50,6 +51,7 @@ export default function PhysicsLogo({ compact = false, className }: PhysicsLogoP
       p.vx += (idx - NAME_CHARS.length / 2) * 0.4;
       p.vRot += (idx % 2 === 0 ? 1 : -1) * 5.0;
     });
+    wakeLoopRef.current();
   }, []);
 
   useEffect(() => {
@@ -58,9 +60,12 @@ export default function PhysicsLogo({ compact = false, className }: PhysicsLogoP
     const damping = 0.78;
     const rotStiffness = 0.12;
     const rotDamping = 0.76;
+    const epsilon = 0.01;
 
     const tick = () => {
+      rafId = 0;
       const pointer = pointerRef.current;
+      let hasMotion = pointer.active;
 
       NAME_CHARS.forEach((_, idx) => {
         const el = letterRefs.current[idx];
@@ -92,14 +97,44 @@ export default function PhysicsLogo({ compact = false, className }: PhysicsLogoP
         state.y += state.vy;
         state.rot += state.vRot;
 
-        el.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0) rotate(${state.rot.toFixed(2)}deg)`;
+        const settled =
+          Math.abs(state.x) < epsilon &&
+          Math.abs(state.y) < epsilon &&
+          Math.abs(state.vx) < epsilon &&
+          Math.abs(state.vy) < epsilon &&
+          Math.abs(state.rot) < epsilon &&
+          Math.abs(state.vRot) < epsilon;
+
+        if (settled) {
+          state.x = 0;
+          state.y = 0;
+          state.vx = 0;
+          state.vy = 0;
+          state.rot = 0;
+          state.vRot = 0;
+          el.style.transform = '';
+        } else {
+          hasMotion = true;
+          el.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0) rotate(${state.rot.toFixed(2)}deg)`;
+        }
       });
 
-      rafId = requestAnimationFrame(tick);
+      if (hasMotion) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    const startLoop = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    wakeLoopRef.current = startLoop;
+
+    return () => {
+      wakeLoopRef.current = () => {};
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [compact]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -108,6 +143,7 @@ export default function PhysicsLogo({ compact = false, className }: PhysicsLogoP
       y: e.clientY,
       active: true,
     };
+    wakeLoopRef.current();
   };
 
   const handlePointerLeave = () => {

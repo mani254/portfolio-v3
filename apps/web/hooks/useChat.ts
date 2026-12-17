@@ -32,14 +32,29 @@ interface UseChatReturn {
   connectionError: string | null;
 }
 
+let memorySessionId = '';
+
 function getOrCreateSessionId(): string {
   if (typeof window === 'undefined') return '';
-  let sid = localStorage.getItem(SESSION_KEY);
-  if (!sid) {
-    sid = `anon_${crypto.randomUUID()}`;
-    localStorage.setItem(SESSION_KEY, sid);
+  try {
+    let sid = window.localStorage.getItem(SESSION_KEY);
+    if (!sid) {
+      sid =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `anon_${crypto.randomUUID()}`
+          : `anon_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(SESSION_KEY, sid);
+    }
+    return sid;
+  } catch {
+    if (!memorySessionId) {
+      memorySessionId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `anon_${crypto.randomUUID()}`
+          : `anon_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+    return memorySessionId;
   }
-  return sid;
 }
 
 export function useChat(): UseChatReturn {
@@ -52,6 +67,7 @@ export function useChat(): UseChatReturn {
 
   const socketRef = useRef<Socket | null>(null);
   const chatIdRef = useRef<string | null>(null);
+  const activeStreamIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     chatIdRef.current = currentChatId;
@@ -168,6 +184,7 @@ export function useChat(): UseChatReturn {
         streamId?: string;
         content: string;
       }) => {
+        activeStreamIdRef.current = null;
         setIsAiGenerating(false);
         setMessages((prev) => {
           const filtered = prev.filter(
@@ -191,6 +208,7 @@ export function useChat(): UseChatReturn {
     socket.on(
       WS_EVENTS.CHAT_AI_CHUNK,
       ({ messageId, delta }: { chatId: string; messageId: string; delta: string }) => {
+        activeStreamIdRef.current = messageId;
         setMessages((prev) => {
           const existingIndex = prev.findIndex((m) => m._id === messageId);
           if (existingIndex !== -1) {
@@ -218,11 +236,21 @@ export function useChat(): UseChatReturn {
     );
 
     socket.on(WS_EVENTS.CHAT_AI_ERROR, () => {
+      const failedStreamId = activeStreamIdRef.current;
+      activeStreamIdRef.current = null;
       setIsAiGenerating(false);
       setMessages((prev) => [
-        ...prev.filter((m) => !m.isThinking && !m._id.startsWith('ai_')),
+        ...prev.filter(
+          (m) =>
+            !m.isThinking &&
+            m._id !== failedStreamId &&
+            !m._id.startsWith('ai_'),
+        ),
         {
-          _id: `err_${Date.now()}`,
+          _id:
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? `err_${crypto.randomUUID()}`
+              : `err_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
           role: 'assistant',
           content: 'Sorry, something went wrong. Please try again.',
           contentType: 'text',
@@ -236,19 +264,24 @@ export function useChat(): UseChatReturn {
       socket.removeAllListeners();
       socket.disconnect();
       socketRef.current = null;
+      activeStreamIdRef.current = null;
+      setIsConnected(false);
+      setIsAiGenerating(false);
     };
   }, [authToken, isAuthenticated]);
 
   const clearChat = useCallback(async (): Promise<void> => {
     const socket = socketRef.current;
     const chatId = chatIdRef.current;
-    if (!socket?.connected || !chatId) return;
+    if (!socket?.connected || !chatId) return Promise.resolve();
 
     return new Promise((resolve) => {
+      const timeout = setTimeout(() => resolve(), 5000);
       socket.emit(
         WS_EVENTS.CHAT_CLEAR,
         { chatId },
         (res: { ok: boolean }) => {
+          clearTimeout(timeout);
           if (res?.ok) {
             setMessages([]);
           }
@@ -265,7 +298,10 @@ export function useChat(): UseChatReturn {
     const chatId = chatIdRef.current;
     if (!chatId) return;
 
-    const optimisticId = `opt_${Date.now()}`;
+    const optimisticId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `opt_${crypto.randomUUID()}`
+        : `opt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     setMessages((prev) => [
       ...prev,
       {
@@ -301,7 +337,10 @@ export function useChat(): UseChatReturn {
               m._id === optimisticId ? { ...m, status: 'failed' as const } : m,
             ),
             {
-              _id: `sys_${Date.now()}`,
+              _id:
+                typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                  ? `sys_${crypto.randomUUID()}`
+                  : `sys_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
               role: 'assistant',
               content: `⚠️ ${res.message}`,
               contentType: 'text',

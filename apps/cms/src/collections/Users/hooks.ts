@@ -1,13 +1,15 @@
-import type { CollectionConfig, Payload } from 'payload'
+import type { CollectionConfig, Payload, PayloadRequest } from 'payload'
 import { APIError } from 'payload'
 
 async function assertOtherActiveAdminExists(
   payload: Payload,
+  req: PayloadRequest,
   targetUserId: string | number,
   actionLabel: string,
 ): Promise<void> {
   const activeAdmins = await payload.find({
     collection: 'users',
+    req,
     where: {
       and: [
         { role: { equals: 'admin' } },
@@ -61,6 +63,7 @@ export const usersHooks: CollectionConfig['hooks'] = {
         if (wasActiveAdmin && (isDeactivating || isDemoting)) {
           await assertOtherActiveAdminExists(
             req.payload,
+            req,
             originalDoc.id,
             isDeactivating ? 'deactivate' : 'demote',
           )
@@ -75,13 +78,14 @@ export const usersHooks: CollectionConfig['hooks'] = {
         .findByID({
           collection: 'users',
           id,
+          req,
           depth: 0,
           overrideAccess: true,
         })
         .catch(() => null)
 
       if (target && target.role === 'admin' && target.isActive !== false) {
-        await assertOtherActiveAdminExists(req.payload, id, 'delete')
+        await assertOtherActiveAdminExists(req.payload, req, id, 'delete')
       }
     },
   ],

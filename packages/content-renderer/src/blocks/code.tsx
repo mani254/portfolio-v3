@@ -6,23 +6,39 @@ export interface CodeBlockProps {
   className?: string
 }
 
-function parseHighlightedLines(highlightedLines?: string | null): Set<number> {
+function parseHighlightedLines(
+  highlightedLines: string | null | undefined,
+  minLine: number,
+  maxLine: number,
+): Set<number> {
   const set = new Set<number>()
   if (!highlightedLines) return set
 
   const parts = highlightedLines.split(',')
   for (const part of parts) {
     const trimmed = part.trim()
+    if (!trimmed) continue
+
     if (trimmed.includes('-')) {
-      const [start, end] = trimmed.split('-').map(Number)
-      if (!isNaN(start) && !isNaN(end)) {
-        for (let i = start; i <= end; i++) {
+      const bounds = trimmed.split('-').map((s) => s.trim())
+      if (bounds.length !== 2 || !bounds[0] || !bounds[1]) continue
+      const start = Number(bounds[0])
+      const end = Number(bounds[1])
+      if (
+        Number.isInteger(start) &&
+        Number.isInteger(end) &&
+        start >= 1 &&
+        end >= start
+      ) {
+        const clampedStart = Math.max(minLine, start)
+        const clampedEnd = Math.min(maxLine, end)
+        for (let i = clampedStart; i <= clampedEnd; i++) {
           set.add(i)
         }
       }
     } else {
       const num = Number(trimmed)
-      if (!isNaN(num)) {
+      if (Number.isInteger(num) && num >= minLine && num <= maxLine) {
         set.add(num)
       }
     }
@@ -38,7 +54,11 @@ export function CodeBlock({ block, className = '' }: CodeBlockProps) {
   const lines = block.code.split('\n')
   const showLineNumbers = block.showLineNumbers ?? false
   const startingLine = block.startingLineNumber ?? 1
-  const highlighted = parseHighlightedLines(block.highlightedLines)
+  const highlighted = parseHighlightedLines(
+    block.highlightedLines,
+    startingLine,
+    startingLine + lines.length - 1,
+  )
   const enableCopy = block.enableCopy ?? true
 
   const headerLabel = block.filename || block.title || null

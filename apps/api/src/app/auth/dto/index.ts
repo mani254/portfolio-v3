@@ -7,3 +7,4 @@ export * from './forgot-password.dto';
 export * from './google-login.dto';
 export * from './auth-response.dto';
 export * from './phone-otp.dto';
+export * from './bootstrap-admin.dto';

@@ -33,11 +33,9 @@ const frontendUrl = process.env['FRONTEND_URL']?.trim();
 
 const trustedOrigins = Array.from(
   new Set([
-    'http://localhost:5173',
-    'http://localhost:4200',
-    'http://localhost:3000',
-    'http://localhost:3001',
     'http://localhost:1234',
+    'http://localhost:1235',
+    'http://localhost:1236',
     ...(frontendUrl ? [frontendUrl] : []),
     ...corsOrigins,
   ]),
@@ -54,7 +52,16 @@ async function getConnectedDb(): Promise<MongoDb> {
     if (current.readyState === 1 && current.db) {
       return resolve();
     }
+    let settled = false;
+    const cleanup = () => {
+      current.off('connected', onConnected);
+      current.off('error', onError);
+    };
+
     const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       reject(
         new Error(
           '[BetterAuth] MongoDB connection timed out waiting for connectDatabase() in main.ts.',
@@ -63,12 +70,18 @@ async function getConnectedDb(): Promise<MongoDb> {
     }, 30000);
 
     const onConnected = () => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timeout);
+      cleanup();
       resolve();
     };
 
     const onError = (err: Error) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timeout);
+      cleanup();
       reject(err);
     };
 
@@ -176,14 +189,17 @@ export const options: BetterAuthOptions = {
         type: 'string',
         required: false,
         defaultValue: 'user',
+        input: false,
       },
       color: {
         type: 'string',
         required: false,
+        input: false,
       },
       provider: {
         type: 'string',
         required: false,
+        input: false,
       },
       status: {
         type: 'string',
@@ -192,6 +208,7 @@ export const options: BetterAuthOptions = {
       isOnline: {
         type: 'boolean',
         required: false,
+        input: false,
       },
       phone: {
         type: 'string',
@@ -200,6 +217,7 @@ export const options: BetterAuthOptions = {
       phoneVerified: {
         type: 'boolean',
         required: false,
+        input: false,
       },
       gender: {
         type: 'string',
@@ -242,7 +260,7 @@ export const options: BetterAuthOptions = {
           return {
             data: {
               ...user,
-              role: (user as Record<string, unknown>)['role'] || 'user',
+              role: 'user',
               color: user.color || generateAccessibleColor(),
               status: user.status || 'Hey there! Welcome to my blog profile.',
               isOnline: true,

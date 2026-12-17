@@ -11,24 +11,29 @@ export interface SdkProviderProps {
   apiBaseUrl?: string;
   socketUrl?: string;
   queryClient?: QueryClient;
+  enableSocket?: boolean;
 }
-
-const defaultQueryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-      staleTime: 60 * 1000,
-    },
-  },
-});
 
 export function SdkProvider({
   children,
   apiBaseUrl,
   socketUrl,
-  queryClient = defaultQueryClient,
+  queryClient: providedQueryClient,
+  enableSocket = false,
 }: SdkProviderProps) {
+  const [fallbackQueryClient] = React.useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            retry: 1,
+            refetchOnWindowFocus: false,
+          },
+        },
+      }),
+  );
+  const queryClient = providedQueryClient ?? fallbackQueryClient;
   const envConfig = getEnvConfig();
   const targetApiBaseUrl = apiBaseUrl || envConfig.apiBaseUrl;
   const targetSocketUrl = socketUrl || envConfig.socketUrl;
@@ -36,7 +41,11 @@ export function SdkProvider({
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider apiBaseUrl={targetApiBaseUrl}>
-        <SocketProvider url={targetSocketUrl}>{children}</SocketProvider>
+        {enableSocket ? (
+          <SocketProvider url={targetSocketUrl}>{children}</SocketProvider>
+        ) : (
+          children
+        )}
       </AuthProvider>
     </QueryClientProvider>
   );

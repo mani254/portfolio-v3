@@ -1,5 +1,6 @@
 import type { ImageBlockData } from '../types.js'
 import { resolveMediaInfo } from '../utils/media.js'
+import { isSafeHttpUrl } from '../utils/url.js'
 
 export interface ImageBlockProps {
   block: ImageBlockData
@@ -14,7 +15,7 @@ export function ImageBlock({ block, className = '' }: ImageBlockProps) {
   }
 
   const alignment = block.alignment || 'center'
-  const displayWidth = block.displayWidth || 'normal'
+  const displayWidth = alignment === 'fullWidth' ? 'full' : (block.displayWidth || 'normal')
 
   const alignmentClasses: Record<string, string> = {
     left: 'mr-auto text-left',
@@ -55,7 +56,7 @@ export function ImageBlock({ block, className = '' }: ImageBlockProps) {
     </figure>
   )
 
-  if (block.link) {
+  if (block.link && isSafeHttpUrl(block.link)) {
     return (
       <a
         href={block.link}

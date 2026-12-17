@@ -19,6 +19,7 @@
   "dependencies": {
     "@better-auth/infra": "^0.4.30",
     "@fastify/multipart": "^9.0.0",
+    "@fastify/static": "^10.1.12",
     "@google/generative-ai": "^0.24.1",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.4",

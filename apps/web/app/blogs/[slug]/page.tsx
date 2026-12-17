@@ -1,5 +1,4 @@
 import BlogDetailsClient from "@/components/blogs/BlogDetailsClient";
-import SmoothScroll from "@/components/common/SmoothScroll";
 import { getAllPublishedBlogs, getBlogBySlug, resolveCmsMediaUrl } from "@/lib/cms";
 import { isPopulatedAuthor } from "@org/content-renderer";
 import type { Metadata } from "next";
@@ -30,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!article) {
     return {
-      title: "Blog Not Found | Portfolio",
+      title: "Blog Not Found",
       description: "The blog post you're looking for does not exist.",
     };
   }
@@ -39,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? article.author.name
     : "Sai Manikanta";
   const coverUrl = resolveCmsMediaUrl(article.coverImage);
-  const title = article.seo?.metaTitle || `${article.title} | Portfolio Blog`;
+  const title = article.seo?.metaTitle || article.title;
   const description =
     article.seo?.metaDescription ||
     article.description ||
@@ -80,9 +79,5 @@ export default async function BlogDetailsPage({ params }: Props) {
     notFound();
   }
 
-  return (
-    <SmoothScroll>
-      <BlogDetailsClient article={article} />
-    </SmoothScroll>
-  );
+  return <BlogDetailsClient article={article} />;
 }

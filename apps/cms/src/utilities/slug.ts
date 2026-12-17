@@ -1,56 +1,53 @@
-import type { CollectionSlug, Payload } from 'payload'
+import crypto from 'node:crypto'
+import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
 
 /**
  * Normalizes a raw string into a clean, URL-safe slug.
- * - Trims whitespace
- * - Converts to lowercase
- * - Strips diacritics / accents
- * - Replaces non-alphanumeric characters with hyphens
- * - Collapses consecutive hyphens
- * - Removes leading and trailing hyphens
  */
 export const formatSlug = (val: string): string => {
   if (!val) return ''
 
   return val
     .toString()
-    .normalize('NFD') // decompose accented characters
-    .replace(/[\u0300-\u036f]/g, '') // strip diacritic marks
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s-]/g, '') // remove invalid characters
-    .replace(/[\s_-]+/g, '-') // collapse whitespace and underscores into hyphen
-    .replace(/^-+|-+$/g, '') // strip leading and trailing hyphens
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 interface GenerateUniqueSlugArgs {
   collection: CollectionSlug
   payload: Payload
+  req?: PayloadRequest
   slug: string
   docId?: string | number
 }
 
+const MAX_COLLISION_ATTEMPTS = 50
+
 /**
  * Checks for slug collisions in a collection and appends a deterministic suffix (-2, -3, etc.)
- * until a unique slug is guaranteed.
+ * until a unique slug is guaranteed (bounded to avoid unbounded N+1 loops).
  */
 export const generateUniqueSlug = async ({
   collection,
   payload,
+  req,
   slug,
   docId,
 }: GenerateUniqueSlugArgs): Promise<string> => {
-  const baseSlug = formatSlug(slug)
-  if (!baseSlug) return ''
+  const baseSlug = formatSlug(slug) || 'item'
 
   let currentSlug = baseSlug
   let counter = 1
-  let isUnique = false
 
-  while (!isUnique) {
-    // Query for existing documents with this slug (ignore self)
+  while (counter <= MAX_COLLISION_ATTEMPTS) {
     const existing = await payload.find({
       collection,
+      req,
       where: {
         and: [
           {
@@ -75,12 +72,12 @@ export const generateUniqueSlug = async ({
     })
 
     if (existing.docs.length === 0) {
-      isUnique = true
-    } else {
-      counter += 1
-      currentSlug = `${baseSlug}-${counter}`
+      return currentSlug
     }
+
+    counter += 1
+    currentSlug = `${baseSlug}-${counter}`
   }
 
-  return currentSlug
+  return `${baseSlug}-${crypto.randomBytes(3).toString('hex')}`
 }

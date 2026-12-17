@@ -55,6 +55,8 @@ export const validateArticleSectionsAndCover: CollectionBeforeValidateHook = asy
         collection: 'media',
         id: coverImageId,
         depth: 0,
+        req,
+        overrideAccess: true,
       })
 
       if (!mediaDoc) {
@@ -127,7 +129,12 @@ export const handleArticlePublishing: CollectionBeforeChangeHook = ({
   const wasAlreadyPublished = originalDoc?._status === 'published'
 
   // First time being published
-  if (isPublishing && !wasAlreadyPublished && !data.publishedAt) {
+  if (
+    isPublishing &&
+    !wasAlreadyPublished &&
+    !data.publishedAt &&
+    !originalDoc?.publishedAt
+  ) {
     data.publishedAt = new Date().toISOString()
   }
 

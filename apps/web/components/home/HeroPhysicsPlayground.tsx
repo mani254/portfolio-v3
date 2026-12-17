@@ -145,6 +145,13 @@ export default function HeroPhysicsPlayground({ className }: { className?: strin
       return () => window.removeEventListener("portfolio-theme-change", updateThemeFlag);
     }
 
+    let resolvedFontFamily = "'Inter', system-ui, sans-serif";
+    const refreshFontFamily = () => {
+      const computed = window.getComputedStyle(wrapper).fontFamily;
+      if (computed) resolvedFontFamily = computed;
+    };
+    refreshFontFamily();
+
     const resize = () => {
       const rect = wrapper.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -421,24 +428,61 @@ export default function HeroPhysicsPlayground({ className }: { className?: strin
 
         ctx.fillStyle = isDark ? "#dde3ec" : "#1f2633";
         ctx.font = n.isCore
-          ? "700 12.5px var(--font-geist), 'Inter', system-ui, sans-serif"
-          : "600 11px var(--font-geist), 'Inter', system-ui, sans-serif";
+          ? `700 12.5px ${resolvedFontFamily}`
+          : `600 11px ${resolvedFontFamily}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(n.label, n.x, n.y);
       }
     };
 
+    let isIntersecting = true;
+    const isActive = () => isIntersecting && !document.hidden;
+
     const loop = () => {
+      rafId = 0;
+      if (!isActive()) return;
       stepPhysics();
       draw();
       rafId = requestAnimationFrame(loop);
     };
 
-    rafId = requestAnimationFrame(loop);
+    const startLoop = () => {
+      if (!rafId && isActive()) {
+        rafId = requestAnimationFrame(loop);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isIntersecting = entries.some((entry) => entry.isIntersecting);
+        if (isActive()) {
+          startLoop();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(wrapper);
+
+    const handleVisibilityChange = () => {
+      if (isActive()) {
+        startLoop();
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       ro.disconnect();
       window.removeEventListener("portfolio-theme-change", updateThemeFlag);
     };
@@ -505,6 +549,8 @@ export default function HeroPhysicsPlayground({ className }: { className?: strin
     >
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label="Interactive architecture diagram connecting Core, Frontend, Backend, Databases, Systems, Real-Time, and AI/LLMs nodes"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

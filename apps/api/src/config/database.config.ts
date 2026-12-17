@@ -1,9 +1,10 @@
 import { registerAs } from '@nestjs/config';
-import { IsString, IsInt, Min, Max, validateSync } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import { IsInt, IsNotEmpty, IsString, Max, Min, validateSync } from 'class-validator';
 
 class DatabaseEnv {
   @IsString()
+  @IsNotEmpty()
   MONGODB_URI!: string;
 
   @IsInt()

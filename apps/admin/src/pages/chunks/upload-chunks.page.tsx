@@ -27,6 +27,8 @@ import {
 
 type UploadMode = 'paste' | 'file';
 
+const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
+
 export function UploadChunksPage() {
   const navigate = useNavigate();
   const [mode, setMode] = React.useState<UploadMode>('paste');
@@ -49,6 +51,11 @@ export function UploadChunksPage() {
     const name = selectedFile.name.toLowerCase();
     if (!name.endsWith('.txt') && !name.endsWith('.md')) {
       notify.warning('Unsupported File', 'Only .txt and .md files are allowed.');
+      return;
+    }
+
+    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      notify.warning('File Too Large', 'Maximum allowed file size is 2MB.');
       return;
     }
 
@@ -174,6 +181,9 @@ export function UploadChunksPage() {
             />
           ) : (
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Upload .txt or .md knowledge file"
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragging(true);
@@ -181,6 +191,12 @@ export function UploadChunksPage() {
               onDragLeave={() => setDragging(false)}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
               className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
                 dragging
                   ? 'border-zinc-500 bg-zinc-50'
@@ -194,6 +210,7 @@ export function UploadChunksPage() {
                 className="hidden"
                 onChange={(e) => {
                   const selected = e.target.files?.[0];
+                  e.target.value = '';
                   if (selected) void handleFileSelect(selected);
                 }}
               />

@@ -71,7 +71,7 @@ export function RelatedArticlesBlock({
                   )}
 
                   <div className="mt-4 flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800/80 text-xs text-zinc-500">
-                    {article.readingTime && (
+                    {typeof article.readingTime === 'number' && article.readingTime > 0 && (
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         {article.readingTime} min read

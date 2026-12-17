@@ -12,6 +12,7 @@ export function useAdminLogin() {
       const response = await authApi.login(credentials);
 
       if (response.user.role !== 'admin') {
+        await authApi.logout().catch(() => undefined);
         clearToken();
         queryClient.removeQueries({ queryKey: ['auth'] });
         throw new Error(

@@ -4,7 +4,6 @@ import type {
   Article,
   Author,
   Category,
-  Education,
   Experience,
   Media,
   Project,
@@ -15,7 +14,7 @@ import type {
 const CMS_BASE_URL = (
   process.env.NEXT_PUBLIC_CMS_URL ||
   process.env.CMS_URL ||
-  "http://localhost:3001"
+  "http://localhost:1236"
 ).replace(/\/+$/, "");
 
 interface PayloadListResponse<T> {
@@ -112,18 +111,6 @@ export interface PortfolioExperience {
   description?: LexicalRichText;
 }
 
-export interface PortfolioEducation {
-  id: string;
-  university: string;
-  course: string;
-  stream?: string;
-  percentage?: string;
-  startDate: string;
-  endDate?: string;
-  iconImage?: string;
-  description?: LexicalRichText;
-}
-
 export interface PortfolioResume {
   title?: string;
   resumeUrl?: string;
@@ -203,20 +190,6 @@ function transformExperience(exp: Experience): PortfolioExperience {
     location: exp.location,
     employmentType: exp.employmentType ?? undefined,
     description: exp.description as LexicalRichText,
-  };
-}
-
-function transformEducation(edu: Education): PortfolioEducation {
-  return {
-    id: edu.id,
-    university: edu.university,
-    course: edu.course,
-    stream: edu.stream ?? undefined,
-    percentage: edu.percentage ?? undefined,
-    startDate: edu.startDate,
-    endDate: edu.endDate ?? undefined,
-    iconImage: resolveCmsMediaUrl(edu.iconImage),
-    description: edu.description as LexicalRichText,
   };
 }
 
@@ -333,14 +306,6 @@ export const getAllExperiences = cache(async (): Promise<PortfolioExperience[]> 
     3600
   );
   return (res?.docs ?? []).map(transformExperience);
-});
-
-export const getAllEducation = cache(async (): Promise<PortfolioEducation[]> => {
-  const res = await cmsFetch<PayloadListResponse<Education>>(
-    "/education?sort=-startDate&limit=50&depth=1",
-    3600
-  );
-  return (res?.docs ?? []).map(transformEducation);
 });
 
 export const getResume = cache(async (): Promise<PortfolioResume | null> => {

@@ -19,15 +19,13 @@
     color: #18181b;
   }
 
-  /* Prevent browser default black or blue outline rings on focus */
+  /* Prevent default outline rings on fields while keeping :focus-visible keyboard outlines on buttons */
   input:focus,
   input:focus-visible,
   textarea:focus,
   textarea:focus-visible,
   select:focus,
-  select:focus-visible,
-  button:focus,
-  button:focus-visible {
+  select:focus-visible {
     outline: none !important;
   }
 }

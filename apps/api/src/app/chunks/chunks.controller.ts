@@ -117,7 +117,7 @@ export class ChunksController {
   async uploadChunks(
     @Req() req: FastifyRequest,
   ): Promise<ChunkUploadResponse> {
-    const file = await req.file();
+    const file = await req.file({ limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
     if (!file) {
       throw new BadRequestException(
         'No file uploaded. Please upload a .txt file.',
@@ -134,7 +134,7 @@ export class ChunksController {
     }
 
     const buffer = await file.toBuffer();
-    if (buffer.byteLength > 2 * 1024 * 1024) {
+    if (file.file.truncated || buffer.byteLength > 2 * 1024 * 1024) {
       throw new BadRequestException('File size must be under 2MB');
     }
 

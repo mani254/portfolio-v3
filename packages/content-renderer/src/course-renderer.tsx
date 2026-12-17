@@ -9,6 +9,7 @@ import {
 import type { Course, Article } from './types.js'
 import { isPopulatedAuthor } from './utils/type-guards.js'
 import { resolveMediaInfo } from './utils/media.js'
+import { LexicalRenderer, type SerializedLexicalEditorState } from './utils/lexical.js'
 import { ArticleRenderer } from './article-renderer.js'
 
 export interface CourseRendererProps {
@@ -16,6 +17,7 @@ export interface CourseRendererProps {
   lessons?: Article[]
   currentLessonId?: string
   courseUrlPrefix?: string // e.g. '/courses'
+  articleUrlPrefix?: string
   className?: string
 }
 
@@ -24,6 +26,7 @@ export function CourseRenderer({
   lessons = [],
   currentLessonId,
   courseUrlPrefix = '/courses',
+  articleUrlPrefix = '/articles',
   className = '',
 }: CourseRendererProps) {
   if (!course) {
@@ -37,10 +40,12 @@ export function CourseRenderer({
     return pageA - pageB
   })
 
-  // Determine current active lesson
-  const currentLessonIndex = sortedLessons.findIndex(
-    (l) => l.id === currentLessonId || l.slug === currentLessonId,
-  )
+  // Determine current active lesson (never match undefined === undefined)
+  const currentLessonIndex = currentLessonId
+    ? sortedLessons.findIndex(
+        (l) => l.id === currentLessonId || l.slug === currentLessonId,
+      )
+    : -1
   const currentLesson = currentLessonIndex > -1 ? sortedLessons[currentLessonIndex] : null
 
   const prevLesson = currentLessonIndex > 0 ? sortedLessons[currentLessonIndex - 1] : null
@@ -88,6 +93,12 @@ export function CourseRenderer({
               <p className="mt-3 text-base text-zinc-600 dark:text-zinc-400 font-sans max-w-3xl">
                 {course.excerpt}
               </p>
+            )}
+
+            {course.description && (
+              <div className="mt-4 max-w-3xl">
+                <LexicalRenderer content={course.description as SerializedLexicalEditorState} />
+              </div>
             )}
 
             {instructorName && (
@@ -148,7 +159,7 @@ export function CourseRenderer({
                       <span className="truncate">{lesson.title}</span>
                     </div>
 
-                    {duration && (
+                    {typeof duration === 'number' && duration > 0 && (
                       <span className="shrink-0 flex items-center gap-1 text-[11px] text-zinc-400">
                         <Clock className="h-3 w-3" />
                         {duration}m
@@ -171,6 +182,7 @@ export function CourseRenderer({
 
               <ArticleRenderer
                 article={currentLesson}
+                articleUrlPrefix={articleUrlPrefix}
                 showMetadataHeader={true}
                 showCoverImage={true}
                 showToc={true}

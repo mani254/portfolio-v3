@@ -17,7 +17,7 @@ export default function Pagination({ currentPage, totalPages, currentCategory }:
   };
 
   return (
-    <div className="flex items-center justify-center gap-2">
+    <nav aria-label="Blog pagination" className="flex items-center justify-center gap-2">
       {currentPage > 1 ? (
         <Link
           href={getPageUrl(currentPage - 1)}
@@ -27,9 +27,12 @@ export default function Pagination({ currentPage, totalPages, currentCategory }:
           <ChevronLeft className="w-5 h-5" />
         </Link>
       ) : (
-        <div className="flex items-center justify-center w-10 h-10 rounded-full border border-border bg-muted/50 text-muted-foreground/50 cursor-not-allowed">
-          <ChevronLeft className="w-5 h-5" />
-        </div>
+        <span
+          aria-disabled="true"
+          className="flex items-center justify-center w-10 h-10 rounded-full border border-border bg-muted/50 text-muted-foreground/50 cursor-not-allowed"
+        >
+          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+        </span>
       )}
 
       <div className="flex gap-1">
@@ -43,6 +46,7 @@ export default function Pagination({ currentPage, totalPages, currentCategory }:
               <Link
                 key={page}
                 href={getPageUrl(page)}
+                aria-current={page === currentPage ? "page" : undefined}
                 className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-medium transition-all ${page === currentPage
                     ? "bg-primary text-primary-foreground"
                     : "bg-card border border-border text-foreground hover:border-primary hover:text-primary"
@@ -54,10 +58,10 @@ export default function Pagination({ currentPage, totalPages, currentCategory }:
           }
 
           if (page === 2 && currentPage > 3) {
-            return <div key={page} className="flex items-end justify-center w-6 h-10 text-muted-foreground px-1">...</div>;
+            return <div key={page} aria-hidden="true" className="flex items-end justify-center w-6 h-10 text-muted-foreground px-1">...</div>;
           }
           if (page === totalPages - 1 && currentPage < totalPages - 2) {
-            return <div key={page} className="flex items-end justify-center w-6 h-10 text-muted-foreground px-1">...</div>;
+            return <div key={page} aria-hidden="true" className="flex items-end justify-center w-6 h-10 text-muted-foreground px-1">...</div>;
           }
 
           return null;
@@ -73,10 +77,13 @@ export default function Pagination({ currentPage, totalPages, currentCategory }:
           <ChevronRight className="w-5 h-5" />
         </Link>
       ) : (
-        <div className="flex items-center justify-center w-10 h-10 rounded-full border border-border bg-muted/50 text-muted-foreground/50 cursor-not-allowed">
-          <ChevronRight className="w-5 h-5" />
-        </div>
+        <span
+          aria-disabled="true"
+          className="flex items-center justify-center w-10 h-10 rounded-full border border-border bg-muted/50 text-muted-foreground/50 cursor-not-allowed"
+        >
+          <ChevronRight className="w-5 h-5" aria-hidden="true" />
+        </span>
       )}
-    </div>
+    </nav>
   );
 }

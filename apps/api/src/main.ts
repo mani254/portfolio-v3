@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import './config/preload-env';
 
 import multipart from '@fastify/multipart';
 import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
@@ -21,6 +22,7 @@ async function bootstrap(): Promise<void> {
     AppModule,
     new FastifyAdapter({
       logger: false, // Pino handles logging via nestjs-pino
+      trustProxy: true,
     }),
     { bufferLogs: true },
   );
@@ -62,7 +64,7 @@ async function bootstrap(): Promise<void> {
 
   // ── 4. Connect to MongoDB via @org/dal (single connection for the app) ────
   const serverSelectionTimeoutMS =
-    config.get<number>('database.serverSelectionTimeoutMS') ?? 5000;
+    config.get<number>('database.serverSelectionTimeoutMs') ?? 5000;
   await connectDatabase(dbUri, { serverSelectionTimeoutMS });
 
   // ── 4.1 Register @fastify/multipart for file uploads ─────────────────────

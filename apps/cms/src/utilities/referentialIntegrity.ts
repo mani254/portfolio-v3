@@ -2,6 +2,34 @@ import type { PayloadRequest } from 'payload'
 import { APIError } from 'payload'
 
 /**
+ * Recursively checks whether a Lexical richText value (or document tree) contains
+ * an `upload` node referencing the target media ID.
+ */
+function hasLexicalUploadReference(value: unknown, mediaId: string): boolean {
+  if (!value || typeof value !== 'object') return false
+  if (Array.isArray(value)) {
+    return value.some((item) => hasLexicalUploadReference(item, mediaId))
+  }
+  const node = value as Record<string, unknown>
+  if (node.type === 'upload') {
+    const ref = node.value
+    const refId =
+      typeof ref === 'object' && ref !== null
+        ? (ref as { id?: string | number }).id
+        : ref
+    if (refId !== undefined && refId !== null && String(refId) === mediaId) {
+      return true
+    }
+  }
+  for (const child of Object.values(node)) {
+    if (hasLexicalUploadReference(child, mediaId)) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
  * Asserts that a media file is not referenced by any article, course, author,
  * user profile, or site-settings global before allowing deletion.
  */
@@ -17,6 +45,7 @@ export async function assertMediaNotReferenced(
       id,
       depth: 0,
       overrideAccess: true,
+      req,
     })
     .catch(() => null)
 
@@ -47,6 +76,7 @@ export async function assertMediaNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'courses',
@@ -60,6 +90,7 @@ export async function assertMediaNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'authors',
@@ -67,6 +98,7 @@ export async function assertMediaNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'users',
@@ -74,12 +106,14 @@ export async function assertMediaNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload
       .findGlobal({
         slug: 'site-settings',
         depth: 0,
         overrideAccess: true,
+        req,
       })
       .catch(() => null),
     req.payload.find({
@@ -95,33 +129,38 @@ export async function assertMediaNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
-    }).catch(() => null),
+      req,
+    }),
     req.payload.find({
       collection: 'technologies',
       where: { image: { equals: id } },
       limit: 1,
       depth: 0,
       overrideAccess: true,
-    }).catch(() => null),
+      req,
+    }),
     req.payload.find({
       collection: 'experience',
       where: { logo: { equals: id } },
       limit: 1,
       depth: 0,
       overrideAccess: true,
-    }).catch(() => null),
+      req,
+    }),
     req.payload.find({
       collection: 'education',
       where: { iconImage: { equals: id } },
       limit: 1,
       depth: 0,
       overrideAccess: true,
-    }).catch(() => null),
+      req,
+    }),
     req.payload
       .findGlobal({
         slug: 'resume',
         depth: 0,
         overrideAccess: true,
+        req,
       })
       .catch(() => null),
   ])
@@ -198,30 +237,43 @@ export async function assertMediaNotReferenced(
     if (String(ogId) === mediaId) references.push('Site Settings (Default OG Image)')
   }
 
-  // Also check if media is embedded inside Lexical richText upload nodes
-  const lexicalCollections: Array<{ collection: 'articles' | 'courses' | 'projects'; label: string }> = [
-    { collection: 'articles', label: 'Article Rich Text' },
-    { collection: 'courses', label: 'Course Description' },
-    { collection: 'projects', label: 'Project Details' },
-  ]
+  // Also check if media is embedded inside Lexical richText upload nodes across all richText collections
+  const lexicalCollections: Array<{
+    collection: 'articles' | 'courses' | 'projects' | 'authors' | 'experience' | 'education'
+    label: string
+    labelField: 'title' | 'name' | 'companyName' | 'university'
+  }> = [
+      { collection: 'articles', label: 'Article Rich Text', labelField: 'title' },
+      { collection: 'courses', label: 'Course Description', labelField: 'title' },
+      { collection: 'projects', label: 'Project Details', labelField: 'title' },
+      { collection: 'authors', label: 'Author Bio', labelField: 'name' },
+      { collection: 'experience', label: 'Experience Description', labelField: 'companyName' },
+      { collection: 'education', label: 'Education Description', labelField: 'university' },
+    ]
   for (const entry of lexicalCollections) {
     if (references.length > 0) break
-    const res = await req.payload
-      .find({
+    let page = 1
+    let hasNextPage = true
+    while (hasNextPage) {
+      const res = await req.payload.find({
         collection: entry.collection,
-        limit: 50,
+        limit: 100,
+        page,
         depth: 0,
         overrideAccess: true,
+        req,
       })
-      .catch(() => null)
-    if (res?.docs?.length) {
-      const needle = `"${mediaId}"`
-      const matched = res.docs.find((d) => JSON.stringify(d).includes(needle)) as
-        | { title?: string; id?: string | number }
-        | undefined
+      const docs = (res?.docs ?? []) as unknown as Array<
+        Record<string, unknown> & { id?: string | number }
+      >
+      const matched = docs.find((d) => hasLexicalUploadReference(d, mediaId))
       if (matched) {
-        references.push(`${entry.label} "${matched.title || matched.id}"`)
+        const displayLabel = matched[entry.labelField] || matched.id
+        references.push(`${entry.label} "${String(displayLabel)}"`)
+        break
       }
+      hasNextPage = res?.hasNextPage === true
+      page += 1
     }
   }
 
@@ -249,6 +301,7 @@ export async function assertCategoryNotReferenced(
       id,
       depth: 0,
       overrideAccess: true,
+      req,
     })
     .catch(() => null)
 
@@ -261,6 +314,7 @@ export async function assertCategoryNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'courses',
@@ -268,6 +322,7 @@ export async function assertCategoryNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'categories',
@@ -275,6 +330,7 @@ export async function assertCategoryNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
   ])
 
@@ -318,6 +374,7 @@ export async function assertTagNotReferenced(
       id,
       depth: 0,
       overrideAccess: true,
+      req,
     })
     .catch(() => null)
 
@@ -330,6 +387,7 @@ export async function assertTagNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'courses',
@@ -337,6 +395,7 @@ export async function assertTagNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
   ])
 
@@ -370,7 +429,7 @@ export async function assertAuthorNotReferenced(
   id: string | number,
 ): Promise<void> {
   const authorDoc = await req.payload
-    .findByID({ collection: 'authors', id, depth: 0, overrideAccess: true })
+    .findByID({ collection: 'authors', id, depth: 0, overrideAccess: true, req })
     .catch(() => null)
   const label = authorDoc?.name || `ID ${id}`
 
@@ -381,6 +440,7 @@ export async function assertAuthorNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'courses',
@@ -388,6 +448,7 @@ export async function assertAuthorNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
     req.payload.find({
       collection: 'users',
@@ -395,6 +456,7 @@ export async function assertAuthorNotReferenced(
       limit: 1,
       depth: 0,
       overrideAccess: true,
+      req,
     }),
   ])
 
@@ -430,7 +492,7 @@ export async function assertCourseNotReferenced(
   id: string | number,
 ): Promise<void> {
   const courseDoc = await req.payload
-    .findByID({ collection: 'courses', id, depth: 0, overrideAccess: true })
+    .findByID({ collection: 'courses', id, depth: 0, overrideAccess: true, req })
     .catch(() => null)
   const label = courseDoc?.title || `ID ${id}`
 
@@ -445,6 +507,7 @@ export async function assertCourseNotReferenced(
     limit: 1,
     depth: 0,
     overrideAccess: true,
+    req,
   })
 
   if (articleRef?.docs?.length) {
@@ -466,7 +529,7 @@ export async function assertTechnologyNotReferenced(
   id: string | number,
 ): Promise<void> {
   const techDoc = await req.payload
-    .findByID({ collection: 'technologies', id, depth: 0, overrideAccess: true })
+    .findByID({ collection: 'technologies', id, depth: 0, overrideAccess: true, req })
     .catch(() => null)
   const label = techDoc?.title || `ID ${id}`
 
@@ -476,6 +539,7 @@ export async function assertTechnologyNotReferenced(
     limit: 1,
     depth: 0,
     overrideAccess: true,
+    req,
   })
 
   if (projectRef?.docs?.length) {

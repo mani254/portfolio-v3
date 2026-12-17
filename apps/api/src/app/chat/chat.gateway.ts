@@ -44,10 +44,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       (handshake.auth?.['sessionId'] as string | undefined) ||
       (handshake.query?.['sessionId'] as string | undefined);
     const trimmedSessionId = rawSessionId?.trim();
+    const rawAuthHeader = handshake.headers?.['authorization'];
+    const headerToken =
+      typeof rawAuthHeader === 'string'
+        ? rawAuthHeader.replace(/^bearer\s+/i, '').trim()
+        : undefined;
     const token =
-      (handshake.auth?.['token'] as string | undefined) ||
-      handshake.headers?.['authorization']?.replace('Bearer ', '') ||
-      (handshake.query?.['token'] as string | undefined);
+      (typeof handshake.auth?.['token'] === 'string'
+        ? handshake.auth['token'].trim()
+        : undefined) ||
+      headerToken ||
+      (typeof handshake.query?.['token'] === 'string'
+        ? handshake.query['token'].trim()
+        : undefined);
 
     if (token || handshake.headers.cookie) {
       try {
@@ -146,24 +155,26 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage(WS_EVENTS.CHAT_CLEAR)
   async handleClear(
     @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { chatId: string },
+    @MessageBody() payload: { chatId?: string } | null | undefined,
   ) {
     const identity = client.data.chatIdentity as ChatSocketIdentity | undefined;
-    if (!identity || !payload?.chatId) {
+    const chatId =
+      payload && typeof payload.chatId === 'string' ? payload.chatId.trim() : '';
+    if (!identity || !chatId) {
       return { ok: false, error: 'UNAUTHORIZED' };
     }
 
     try {
       const cleared = await this.chatService.clearChat(
-        payload.chatId,
+        chatId,
         identity.sessionId,
       );
       if (!cleared) {
         return { ok: false, error: 'CHAT_NOT_FOUND' };
       }
 
-      client.to(payload.chatId).emit(WS_EVENTS.CHAT_CLEARED, {
-        chatId: payload.chatId,
+      client.to(chatId).emit(WS_EVENTS.CHAT_CLEARED, {
+        chatId,
       });
       return { ok: true };
     } catch (err: unknown) {
@@ -177,19 +188,44 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async handleMessage(
     @ConnectedSocket() client: Socket,
     @MessageBody()
-    payload: {
-      chatId: string;
-      content: string;
-      contentType?: 'text' | 'markdown' | 'image' | 'file' | 'code';
-      clientId?: string;
-    },
+    payload:
+      | {
+          chatId?: string;
+          content?: string;
+          contentType?: 'text' | 'markdown' | 'image' | 'file' | 'code';
+          clientId?: string;
+        }
+      | null
+      | undefined,
   ) {
     const identity = client.data.chatIdentity as ChatSocketIdentity | undefined;
     if (!identity) {
       return { ok: false, error: 'UNAUTHORIZED' };
     }
 
-    const { chatId, content, contentType = 'text', clientId } = payload;
+    if (!payload || typeof payload !== 'object') {
+      return { ok: false, error: 'INVALID_PAYLOAD' };
+    }
+
+    const chatId = typeof payload.chatId === 'string' ? payload.chatId.trim() : '';
+    const content = typeof payload.content === 'string' ? payload.content : '';
+    const allowedContentTypes = new Set([
+      'text',
+      'markdown',
+      'image',
+      'file',
+      'code',
+    ] as const);
+    const contentType =
+      payload.contentType && allowedContentTypes.has(payload.contentType)
+        ? payload.contentType
+        : 'text';
+    const clientId =
+      typeof payload.clientId === 'string' ? payload.clientId : undefined;
+
+    if (!chatId) {
+      return { ok: false, error: 'CHAT_NOT_FOUND' };
+    }
 
     try {
       const burst = await this.chatService.checkBurstRateLimit(
@@ -304,21 +340,22 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     content: string,
     aiModel: string,
   ): Promise<void> {
-    const acquired = await this.chatService.acquireAiLock(chatId);
-    if (!acquired) {
-      this.server.to(chatId).emit(WS_EVENTS.WS_ERROR, {
-        code: 'AI_BUSY',
-        message: 'Jarvis is still finishing the previous response.',
-      });
-      return;
-    }
-
-    this.server.to(chatId).emit(WS_EVENTS.CHAT_AI_THINKING, {
-      chatId,
-      isThinking: true,
-    });
-
+    let acquired = false;
     try {
+      acquired = await this.chatService.acquireAiLock(chatId);
+      if (!acquired) {
+        this.server.to(chatId).emit(WS_EVENTS.WS_ERROR, {
+          code: 'AI_BUSY',
+          message: 'Jarvis is still finishing the previous response.',
+        });
+        return;
+      }
+
+      this.server.to(chatId).emit(WS_EVENTS.CHAT_AI_THINKING, {
+        chatId,
+        isThinking: true,
+      });
+
       const streamId = `ai_${Date.now()}`;
       let isFirstChunk = true;
 
@@ -371,22 +408,26 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       });
       this.server.to(chatId).emit(WS_EVENTS.CHAT_AI_ERROR, { chatId });
     } finally {
-      await this.chatService.releaseAiLock(chatId);
+      if (acquired) {
+        await this.chatService.releaseAiLock(chatId);
+      }
     }
   }
 
   @SubscribeMessage(WS_EVENTS.CHAT_TYPING)
   handleTyping(
     @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { chatId: string; isTyping: boolean },
+    @MessageBody() payload: { chatId?: string; isTyping?: boolean } | null | undefined,
   ): void {
     const identity = client.data.chatIdentity as ChatSocketIdentity | undefined;
-    if (!identity || !payload?.chatId) return;
+    const chatId =
+      payload && typeof payload.chatId === 'string' ? payload.chatId.trim() : '';
+    if (!identity || !chatId || !client.rooms.has(chatId)) return;
 
-    client.to(payload.chatId).emit(WS_EVENTS.CHAT_TYPING, {
-      chatId: payload.chatId,
+    client.to(chatId).emit(WS_EVENTS.CHAT_TYPING, {
+      chatId,
       sessionId: identity.sessionId,
-      isTyping: payload.isTyping,
+      isTyping: Boolean(payload?.isTyping),
     });
   }
 }

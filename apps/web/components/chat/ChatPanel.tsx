@@ -1,6 +1,6 @@
 'use client';
 
-import { useChat } from '@/hooks/useChat';
+import type { ChatMessage } from '@/hooks/useChat';
 import { cn } from '@/lib/utils';
 import { motion } from 'framer-motion';
 import { Send, Trash2, Wifi, WifiOff, X } from 'lucide-react';
@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ChatMessageBubble from './ChatMessage';
 
 // Greeting message shown before user types
-const GREETING: import('@/hooks/useChat').ChatMessage = {
+const GREETING: ChatMessage = {
   _id: '__greeting__',
   role: 'assistant',
   content: '👋 Hi! I\'m here to assist you. Feel free to ask me anything about the portfolio, projects, or just say hello!',
@@ -19,14 +19,27 @@ const GREETING: import('@/hooks/useChat').ChatMessage = {
 
 interface ChatPanelProps {
   onClose: () => void;
+  messages: ChatMessage[];
+  sendMessage: (content: string) => Promise<void>;
+  clearChat: () => Promise<void>;
+  isConnected: boolean;
+  connectionError: string | null;
+  isAiGenerating: boolean;
 }
 
-export default function ChatPanel({ onClose }: ChatPanelProps) {
-  const { messages, sendMessage, clearChat, isConnected, connectionError, isAiGenerating } = useChat();
-
+export default function ChatPanel({
+  onClose,
+  messages,
+  sendMessage,
+  clearChat,
+  isConnected,
+  connectionError,
+  isAiGenerating,
+}: ChatPanelProps) {
   const [input, setInput] = useState('');
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Auto-scroll to latest message
   useEffect(() => {
@@ -38,11 +51,19 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
   // Refocus input after AI finishes generating
   useEffect(() => {
     if (!isAiGenerating && isConnected && textareaRef.current) {
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       // Small timeout ensures the input is fully re-enabled before focusing
-      setTimeout(() => {
+      focusTimerRef.current = setTimeout(() => {
         textareaRef.current?.focus();
+        focusTimerRef.current = null;
       }, 50);
     }
+    return () => {
+      if (focusTimerRef.current) {
+        clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
+      }
+    };
   }, [isAiGenerating, isConnected]);
 
   const handleSend = async () => {
@@ -112,8 +133,10 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
           {/* Reset Chat */}
           {messages.length > 0 && (
             <button
+              type="button"
               onClick={clearChat}
               title="Reset Chat"
+              aria-label="Reset Chat"
               className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-destructive/10 hover:text-destructive transition-colors cursor-pointer ml-2"
             >
               <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive transition-colors" />
@@ -122,7 +145,9 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
 
           {/* Close */}
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close chat"
             className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-muted transition-colors cursor-pointer ml-1"
           >
             <X className="w-4 h-4 text-muted-foreground" />
@@ -155,8 +180,10 @@ export default function ChatPanel({ onClose }: ChatPanelProps) {
               style={{ height: 'auto' }}
             />
             <button
+              type="button"
               onClick={handleSend}
               disabled={!input.trim() || !isConnected || isAiGenerating}
+              aria-label="Send message"
               className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-all active:scale-95"
             >
               <Send className="w-3.5 h-3.5" />

@@ -17,15 +17,7 @@ export const commonTimezones = [
   { label: "America/Sao_Paulo (BRT)", value: "America/Sao_Paulo" },
 ]
 
-export const NAV_ITEMS = [
-  { label: "Home", to: "/" },
-  { label: "Projects", to: "/projects" },
-  { label: "Blogs", to: "/blogs" },
-  {
-    label: "More", to: undefined,
-  },
-  { label: "Let's Talk", to: '/contact', active: true }
-];
+// Removed unused NAV_ITEMS export; keep shared constants below
 
 export const MOBILE_NAV_LINKS = [
   { label: "Home", to: "/" },

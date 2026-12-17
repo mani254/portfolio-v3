@@ -411,7 +411,10 @@ export const Articles: CollectionConfig = {
       hooks: {
         beforeChange: [
           ({ data, siblingData }) => {
-            return siblingData?.courseMetadata?.course || data?.course
+            if (siblingData?.courseMetadata && 'course' in siblingData.courseMetadata) {
+              return siblingData.courseMetadata.course
+            }
+            return data?.course
           },
         ],
       },
@@ -426,7 +429,10 @@ export const Articles: CollectionConfig = {
       hooks: {
         beforeChange: [
           ({ data, siblingData }) => {
-            return siblingData?.courseMetadata?.pageNumber ?? data?.pageNumber
+            if (siblingData?.courseMetadata && 'pageNumber' in siblingData.courseMetadata) {
+              return siblingData.courseMetadata.pageNumber
+            }
+            return data?.pageNumber
           },
         ],
       },

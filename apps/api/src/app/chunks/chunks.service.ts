@@ -10,6 +10,7 @@ import type {
   ChunkStatsDto,
   ChunkUploadResponse,
 } from '@org/shared';
+import crypto from 'node:crypto';
 import { AiService } from '../ai/ai.service';
 
 @Injectable()
@@ -17,7 +18,7 @@ export class ChunksService {
   constructor(private readonly aiService: AiService) {}
 
   private generateChunkId(): string {
-    return `chunk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    return `chunk_${crypto.randomUUID()}`;
   }
 
   private isLocalMode(): boolean {
@@ -50,7 +51,7 @@ export class ChunksService {
       } else {
         store.push({ id, text, embedding });
       }
-      this.aiService.saveLocalVectorStore(store);
+      await this.aiService.saveLocalVectorStore(store);
       return;
     }
 
@@ -181,7 +182,7 @@ export class ChunksService {
       if (filtered.length === store.length) {
         throw new NotFoundException(`Chunk "${id}" not found`);
       }
-      this.aiService.saveLocalVectorStore(filtered);
+      await this.aiService.saveLocalVectorStore(filtered);
       return { deleted: true };
     }
 
@@ -244,7 +245,7 @@ export class ChunksService {
           embedding: embeddings[i]!,
         });
       }
-      this.aiService.saveLocalVectorStore(store);
+      await this.aiService.saveLocalVectorStore(store);
       return { added: ids.length };
     }
 
@@ -263,13 +264,18 @@ export class ChunksService {
       const store = this.aiService.getLocalVectorStore();
       const filtered = store.filter((item) => !idSet.has(item.id));
       const deleted = store.length - filtered.length;
-      this.aiService.saveLocalVectorStore(filtered);
+      await this.aiService.saveLocalVectorStore(filtered);
       return { deleted };
     }
 
     const collection = await this.ensureCollection();
-    await collection.delete({ ids });
-    return { deleted: ids.length };
+    const existing = await collection.get({ ids, include: [] });
+    const existingIds = existing.ids ?? [];
+    if (existingIds.length === 0) {
+      return { deleted: 0 };
+    }
+    await collection.delete({ ids: existingIds });
+    return { deleted: existingIds.length };
   }
 
   async uploadChunksFile(

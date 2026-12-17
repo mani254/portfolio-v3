@@ -166,7 +166,10 @@ export default function ExperienceSection({
                         />
 
                         <div className="min-w-0">
-                          <h3 className="font-heading font-semibold text-base sm:text-[17px] text-foreground tracking-tight leading-snug">
+                          <h3
+                            id={`exp-heading-${index}`}
+                            className="font-heading font-semibold text-base sm:text-[17px] text-foreground tracking-tight leading-snug"
+                          >
                             {exp.designation}{" "}
                             <span className="text-muted-foreground font-normal text-xs sm:text-sm md:text-base">
                               — {exp.companyName}

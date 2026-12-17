@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { Users } from 'lucide-react';
-import { useUsersQuery } from '@org/internal-sdk';
+import { RefreshCw, Users } from 'lucide-react';
+import { useInfiniteUsersQuery } from '@org/internal-sdk';
 import {
   Badge,
+  Button,
   SearchInput,
   Spinner,
   Table,
@@ -17,8 +18,30 @@ import {
 
 export function UsersPage() {
   const [search, setSearch] = React.useState('');
-  const { data, isLoading } = useUsersQuery(search);
-  const users = data?.items ?? [];
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteUsersQuery(debouncedSearch);
+
+  const users = React.useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
 
   return (
     <div className="space-y-4">
@@ -42,6 +65,7 @@ export function UsersPage() {
 
         <div className="text-xs text-zinc-500 font-mono">
           {users.length} {users.length === 1 ? 'user' : 'users'}
+          {hasNextPage ? '+' : ''}
         </div>
       </div>
 
@@ -50,6 +74,22 @@ export function UsersPage() {
           <div className="py-16 flex justify-center">
             <Spinner />
           </div>
+        ) : isError ? (
+          <TableEmptyState
+            icon={Users}
+            title="Failed to load users"
+            description={
+              error instanceof Error
+                ? error.message
+                : 'Unable to fetch user accounts from the server.'
+            }
+            action={
+              <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </Button>
+            }
+          />
         ) : users.length === 0 ? (
           <TableEmptyState
             icon={Users}
@@ -57,38 +97,53 @@ export function UsersPage() {
             description="No user accounts match the current search filter."
           />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead className="text-right">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((u) => (
-                <TableRow key={u._id}>
-                  <TableCell className="font-medium text-zinc-900">
-                    {u.name}
-                  </TableCell>
-                  <TableCell className="text-zinc-500">{u.email}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={u.role === 'admin' ? 'default' : 'secondary'}
-                    >
-                      {u.role || 'user'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant={u.isOnline ? 'success' : 'outline'}>
-                      {u.isOnline ? 'Online' : 'Offline'}
-                    </Badge>
-                  </TableCell>
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {users.map((u) => (
+                  <TableRow key={u._id}>
+                    <TableCell className="font-medium text-zinc-900">
+                      {u.name}
+                    </TableCell>
+                    <TableCell className="text-zinc-500">{u.email}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={u.role === 'admin' ? 'default' : 'secondary'}
+                      >
+                        {u.role || 'user'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Badge variant={u.isOnline ? 'success' : 'outline'}>
+                        {u.isOnline ? 'Online' : 'Offline'}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            {hasNextPage && (
+              <div className="p-3 border-t border-zinc-100 flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void fetchNextPage()}
+                  isLoading={isFetchingNextPage}
+                >
+                  Load More Users
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </TableContainer>
     </div>

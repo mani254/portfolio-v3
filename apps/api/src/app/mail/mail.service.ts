@@ -50,6 +50,13 @@ export class MailService {
     otp: string,
     purpose: 'register' | 'forgot_password',
   ): Promise<boolean> {
+    if (!this.isConfigured) {
+      this.logger.warn(
+        `SMTP credentials missing; skipped sending ${purpose} OTP email to ${email}.`,
+      );
+      return false;
+    }
+
     const actionText =
       purpose === 'register' ? 'Account Registration' : 'Password Reset';
     const title =
@@ -72,13 +79,13 @@ export class MailService {
         </head>
         <body>
           <div class="container">
-            <div class="logo">App</div>
+            <div class="logo">Manidev</div>
             <h2>${title}</h2>
             <p>You requested an OTP for <strong>${actionText}</strong>. Use the 6-digit code below to proceed. This code expires in 10 minutes.</p>
             <div class="otp-box">${otp}</div>
             <p>If you did not request this email, please ignore it.</p>
             <div class="footer">
-              &copy; ${new Date().getFullYear()} App. All rights reserved.
+              &copy; ${new Date().getFullYear()} Manidev. All rights reserved.
             </div>
           </div>
         </body>
@@ -87,7 +94,7 @@ export class MailService {
 
     try {
       const info = await this.transporter.sendMail({
-        from: '"App Security" <no-reply@app.com>',
+        from: this.mailFrom,
         to: email,
         subject: `${otp} is your verification code for ${actionText}`,
         html: htmlContent,

@@ -1,6 +1,7 @@
 import {
   All,
   Controller,
+  ForbiddenException,
   NotFoundException,
   Req,
   Res,
@@ -12,6 +13,13 @@ import { toWebHeaders } from '../../common';
 import { auth } from './better-auth.config';
 import { Public } from './decorators/public.decorator';
 
+const BLOCKED_DIRECT_AUTH_PATHS = [
+  '/api/auth/sign-up',
+  '/api/auth/forget-password',
+  '/api/auth/request-password-reset',
+  '/api/auth/reset-password',
+];
+
 @ApiTags('Better Auth Engine')
 @Public()
 @Controller({ path: 'auth', version: VERSION_NEUTRAL })
@@ -19,6 +27,7 @@ export class BetterAuthController {
   /**
    * Catches all requests to /api/auth/* (e.g. /api/auth/get-session, /api/auth/sign-out, etc.)
    * without URI versioning prefix and passes them directly to the Better Auth handler.
+   * Blocks raw sign-up/password-reset paths so OTP-verified AuthController routes are enforced.
    */
   @All('*')
   @ApiOperation({
@@ -34,7 +43,19 @@ export class BetterAuthController {
     @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
   ) {
-    const url = `${req.protocol}://${req.hostname}${req.url}`;
+    const pathname = req.url.split('?')[0]?.toLowerCase() ?? '';
+    if (
+      BLOCKED_DIRECT_AUTH_PATHS.some(
+        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+      )
+    ) {
+      throw new ForbiddenException(
+        'Use OTP-verified /api/v1/auth endpoints for registration and password resets.',
+      );
+    }
+
+    const host = req.host || req.headers.host || 'localhost';
+    const url = `${req.protocol}://${host}${req.url}`;
     const headers = toWebHeaders(req.headers);
     headers.delete('content-length');
 
@@ -66,7 +87,6 @@ export class BetterAuthController {
 
     reply.status(response.status);
 
-    // Preserve multi-value Set-Cookie headers cleanly alongside normal headers
     const setCookies =
       typeof response.headers.getSetCookie === 'function'
         ? response.headers.getSetCookie()
